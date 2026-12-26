@@ -75,12 +75,14 @@ No installation. No account. No server. No external requests.
 Your work is **saved automatically** in your browser after every change.
 
 <details>
-<summary>🌐 <b>Optional: host it with GitHub Pages</b></summary>
+## 🚀 Live Demo
 
-1. Rename the HTML file to `index.html`.
-2. In your repository, open **Settings → Pages**.
-3. Choose your branch and save.
-4. Open the address GitHub gives you.
+Try Student Amigo Editor directly in your browser:
+
+**[🌐 Open Student Amigo Editor](https://log-ball.github.io/student-amigo-editor/)**
+
+No installation required.
+
 
 Each visitor's data stays in their own browser. Nothing is uploaded to your repository. Data from the local file does **not** follow you to the hosted page, so export it and import it there.
 
