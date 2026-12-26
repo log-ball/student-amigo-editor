@@ -74,7 +74,6 @@ No installation. No account. No server. No external requests.
 
 Your work is **saved automatically** in your browser after every change.
 
-<details>
 ## 🚀 Live Demo
 
 Try Student Amigo Editor directly in your browser:
@@ -85,8 +84,6 @@ No installation required.
 
 
 Each visitor's data stays in their own browser. Nothing is uploaded to your repository. Data from the local file does **not** follow you to the hosted page, so export it and import it there.
-
-</details>
 
 ---
 
