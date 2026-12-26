@@ -23,6 +23,7 @@ No installation. No account. No server. No external requests.
 
 ## 📌 Table of Contents
 
+- [Live Demo](#-live-demo) · [**Open the app ↗**](https://log-ball.github.io/student-amigo-editor/)
 - [Highlights](#-highlights)
 - [Quick Start](#-quick-start)
 - [Interface Tour](#-interface-tour)
