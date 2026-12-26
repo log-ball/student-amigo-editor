@@ -74,6 +74,8 @@ No installation. No account. No server. No external requests.
 
 Your work is **saved automatically** in your browser after every change.
 
+---
+
 ## 🚀 Live Demo
 
 Try Student Amigo Editor directly in your browser:
