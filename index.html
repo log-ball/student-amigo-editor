@@ -1,0 +1,3568 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>log-ball/student-amigo-editor v0.1.0-alpha</title>
+    <style>
+      :root {
+        --bg: #070b16;
+        --tx: #e8ecff;
+        --ac: #7c9cff;
+        --gl: #ffcf5c;
+        --p: #111a33;
+        --bd: #33447a;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--tx);
+        font:
+          15px/1.6 'Segoe UI',
+          Tahoma,
+          sans-serif;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 8px;
+        background: var(--p);
+        border-bottom: 2px solid var(--gl);
+      }
+      button,
+      select,
+      input,
+      textarea {
+        font: inherit;
+        color: var(--tx);
+        background: var(--p);
+        border: 1px solid var(--bd);
+        border-radius: 8px;
+        padding: 4px 10px;
+        max-width: 100%;
+      }
+      button {
+        cursor: pointer;
+      }
+      button.on {
+        background: var(--ac);
+        color: #000;
+      }
+      :focus-visible {
+        outline: 3px solid var(--gl);
+      }
+      main {
+        flex: 1;
+        overflow: auto;
+        position: relative;
+        direction: ltr;
+      }
+      [dir='rtl'] .list {
+        direction: rtl;
+      }
+      #board {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 0;
+        height: 0;
+        direction: ltr;
+      }
+      #board > svg {
+        width: 1px;
+        height: 1px;
+      }
+      main.inf {
+        overflow: hidden;
+        touch-action: none;
+        background: radial-gradient(var(--bd) 1px, transparent 1px) 0 0/24px 24px;
+      }
+      #map {
+        position: fixed;
+        right: 12px;
+        bottom: 56px;
+        z-index: 4;
+        direction: ltr;
+        background: var(--p);
+        border: 1px solid var(--gl);
+        border-radius: 8px;
+        font: 11px monospace;
+        text-align: center;
+        touch-action: none;
+        cursor: pointer;
+      }
+      #map svg {
+        position: static;
+        display: block;
+        width: 160px;
+        height: 100px;
+        overflow: hidden;
+      }
+      svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      line {
+        stroke: var(--ac);
+        stroke-width: 2;
+      }
+      marker path {
+        fill: var(--ac);
+      }
+      svg text {
+        fill: var(--gl);
+        text-anchor: middle;
+        paint-order: stroke;
+        stroke: var(--bg);
+        stroke-width: 5;
+        cursor: pointer;
+      }
+      .node {
+        background: var(--p);
+        border: 2px solid var(--c);
+        border-radius: 4px 18px 18px 18px;
+        padding: 8px;
+        overflow-wrap: anywhere;
+      }
+      #board .node {
+        position: absolute;
+        width: var(--w);
+      }
+      .node h3 {
+        margin: 0;
+        font-size: 1.05em;
+        color: var(--c);
+        cursor: grab;
+        touch-action: none;
+      }
+      .node p {
+        margin: 4px 0;
+        white-space: pre-wrap;
+      }
+      .node img,
+      .node video,
+      .node audio {
+        max-width: 100%;
+      }
+      .node button {
+        padding: 0 6px;
+      }
+      .bar {
+        height: 8px;
+        background: var(--c);
+        border-radius: 4px;
+      }
+      .list {
+        max-width: 760px;
+        margin: auto;
+        padding: 12px;
+        display: grid;
+        gap: 10px;
+      }
+      .read .ed {
+        display: none;
+      }
+      .test .q {
+        filter: blur(7px);
+        cursor: pointer;
+      }
+      .test .q.shown {
+        filter: none;
+      }
+      dialog {
+        background: var(--p);
+        color: var(--tx);
+        border: 2px solid var(--ac);
+        border-radius: 12px;
+        width: min(440px, 94vw);
+      }
+      dialog label {
+        display: block;
+        margin: 6px 0;
+      }
+      dialog textarea,
+      dialog input:not([type='checkbox'], [type='color']) {
+        width: 100%;
+      }
+      .pic {
+        position: relative;
+        width: fit-content;
+        max-width: 100%;
+        margin: auto;
+      }
+      .pic img {
+        display: block;
+      }
+      .pic.draw {
+        touch-action: none;
+        cursor: crosshair;
+      }
+      .pic.draw .tag {
+        pointer-events: none;
+      }
+      .pic .tag {
+        position: absolute;
+        display: flex;
+        align-items: flex-start;
+        padding: 0;
+        border: 2px solid var(--gl);
+        border-radius: 6px;
+        background: #ffcf5c22;
+      }
+      .pic .tag.pin {
+        width: 0;
+        height: 0;
+        border: 0;
+        align-items: center;
+        justify-content: center;
+      }
+      .tag span {
+        background: var(--gl);
+        color: #000;
+        font-weight: 700;
+        padding: 0 5px;
+        border-radius: 4px;
+        white-space: nowrap;
+      }
+      span.q {
+        display: inline-block;
+      }
+      dialog img,
+      dialog video {
+        max-width: 100%;
+      }
+      .checks {
+        max-height: 30vh;
+        overflow: auto;
+      }
+      .fig:not(.open) .tag,
+      .fig:not(.open) .legend {
+        display: none;
+      }
+      #board .node:hover,
+      #board .node:focus-within {
+        z-index: 1;
+      }
+      #board {
+        transform-origin: 0 0;
+      }
+      #zoom {
+        position: fixed;
+        bottom: 12px;
+        right: 12px;
+        z-index: 5;
+        display: flex;
+        gap: 4px;
+        direction: ltr;
+      }
+      .more {
+        display: contents;
+      }
+      header .menu {
+        display: none;
+      }
+      @media (max-width: 600px) {
+        header .menu {
+          display: inline-block;
+        }
+        .more {
+          display: none;
+        }
+        header.open .more {
+          display: contents;
+        }
+      }
+      .test .study .q {
+        filter: none;
+      }
+      #panel {
+        position: fixed;
+        left: 8px;
+        bottom: 56px;
+        z-index: 4;
+        direction: ltr;
+        width: min(420px, calc(100% - 16px));
+        max-height: 35vh;
+        overflow: auto;
+        margin: 0;
+        padding: 8px;
+        background: var(--p);
+        border: 1px solid var(--gl);
+        border-radius: 8px;
+        font: 13px/1.5 monospace;
+      }
+      .node.err {
+        outline: 4px solid #ff6b81;
+      }
+      #board .node.wide {
+        width: max-content;
+      }
+      .mini {
+        position: relative;
+        direction: ltr;
+        min-width: 220px;
+        min-height: 60px;
+      }
+      output {
+        display: block;
+        white-space: pre-wrap;
+        direction: ltr;
+        font-family: monospace;
+        background: #000;
+        color: #7cfc9a;
+        border-radius: 6px;
+        padding: 4px 8px;
+        margin: 4px 0;
+      }
+      .gone {
+        visibility: hidden !important;
+      }
+      .fig:not(.open) .tag.covered,
+      .fig:not(.open) .tag.lit {
+        display: flex;
+      }
+      .covered {
+        background: var(--gl) !important;
+        color: transparent !important;
+      }
+      .covered *,
+      .covered + span {
+        visibility: hidden;
+      }
+      #board .lz {
+        position: absolute;
+        white-space: nowrap;
+      }
+      button[data-act='runLesson'] {
+        background: var(--gl);
+        color: #000;
+        font-weight: 700;
+        padding: 6px 16px;
+      }
+      video.seg {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        z-index: 9;
+        max-width: 90vw;
+        max-height: 60vh;
+        border: 2px solid var(--gl);
+      }
+      .st {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin: 6px 0;
+      }
+      .st select {
+        max-width: 60%;
+      }
+      dialog .st input {
+        width: 6em;
+      }
+      #tabs {
+        display: flex;
+        gap: 4px;
+        padding: 4px 8px;
+        overflow-x: auto;
+        background: var(--p);
+        border-bottom: 1px solid var(--bd);
+      }
+      #tabs button {
+        white-space: nowrap;
+      }
+      #panes {
+        flex: 1;
+        position: relative;
+      }
+      #panes iframe {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+        visibility: hidden;
+      }
+      #panes iframe.on {
+        visibility: visible;
+      }
+      mark {
+        background: #ffcf5c33;
+        color: inherit;
+        border-bottom: 2px solid var(--gl);
+        border-radius: 3px;
+        cursor: pointer;
+      }
+      model-3d {
+        display: block;
+        position: relative;
+        height: 240px;
+        overflow: hidden;
+        direction: ltr;
+      }
+      model-3d canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+        cursor: grab;
+      }
+      model-3d.draw canvas {
+        cursor: crosshair;
+      }
+      .pt {
+        position: absolute;
+        transform: translate(-9px, -50%);
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px;
+        border: 0;
+        background: none;
+        white-space: nowrap;
+      }
+      .pt i {
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: var(--gl);
+        border: 2px solid #000;
+      }
+      .pt span {
+        background: #000b;
+        color: #fff;
+        border-radius: 4px;
+        padding: 0 4px;
+      }
+      .pt.behind {
+        opacity: 0.25;
+        pointer-events: none;
+      }
+      .pt.covered {
+        width: 44px;
+        height: 18px;
+      }
+      .brand {
+        color: var(--gl);
+        align-self: center;
+        margin-inline-start: auto;
+        padding: 0 8px;
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <header id="bar"></header>
+    <main id="main"></main>
+    <pre id="panel" hidden></pre>
+    <nav id="zoom"></nav>
+    <div id="map"></div>
+    <dialog id="dlg"></dialog>
+    <datalist id="kw">
+      <option>يعتمد على</option>
+      <option>do</option>
+      <option>elif</option>
+      <option>if</option>
+      <option>else</option>
+      <option>then</option>
+      <option>for</option>
+      <option>while</option>
+      <option>return</option>
+      <option>import</option>
+    </datalist>
+    <script>
+      'use strict';
+      /*
+       * log-ball/student-amigo-editor: node/link maps, review cards, lessons and a tiny Python interpreter in one file.
+       * Flow: event > actions > commit (undo + save) > render (rebuild the UI).
+       * Data db = {nodes, links}:
+       *   node: {id, p (parent canvas, '' = root), type: text|num|calc|table|code|prog|lesson,
+       *          title, body, x, y, w, color, op, kind, steps[], tags[], file{name,type,key,blob}}
+       *   link: {id, a, b, dir: '>'|'<'|'=', label, cond}
+       *   tag:  {id, label, refs[], x,y,w,h (percent of an image) | at (seconds in media)}
+       *   step: {do: show|hide|cover|play|wait, ref, sec}
+       * ui is view state; only part of it is persisted (see save).
+       * Security rule: every user string goes through esc before reaching innerHTML.
+       */
+      /* ===== 1. i18n ===== */
+      // KEYS order matches the |-separated strings of every language; add a new key to all of them at once
+      const KEYS =
+        'read edit canvas linear node link test export import check reset search title body cond pw merge sure iso full showTags hideTags replace again lesson vShow vHide vCover vPlay vWait lAll lCond lPlain lWords'.split(
+          ' ',
+        );
+      const LANGS = {
+        ar: 'قراءة|تحرير|كانفا|خطي|عقدة|رابط|اختبرني|تصدير|استيراد|تدقيق|تصفير|بحث|العنوان|المتن|الشرط|كلمة سر (اختيارية). تحذير: نسيانها يضيّع بياناتك للأبد|إضافة إلى الكانفا الحالي|حذف نهائي؟|عقد معزولة|امتلأ التخزين، صدّر نسخة|أظهر الوسوم|أخف الوسوم|تبديل كل المحتوى|أعد كتابة كلمة السر|درس|أظهر|أخف|غطِّ|شغّل مقطعا|انتظر|كل الروابط|الشرطية فقط|العادية فقط|الكلمات (بلا اختيار = الكل)',
+        en: 'Read|Edit|Canvas|Linear|Node|Link|Test me|Export|Import|Check|Reset|Search|Title|Content|Condition|Password (optional). Warning: if you forget it, your data is lost forever|Add to current canvas|Delete permanently?|Isolated nodes|Storage full, export a copy|Show tags|Hide tags|Replace everything|Repeat password|Lesson|Show|Hide|Cover|Play segment|Wait|All links|Conditional only|Plain only|Words (none ticked = all)',
+        fr: 'Lecture|Édition|Canevas|Linéaire|Nœud|Lien|Teste-moi|Exporter|Importer|Vérifier|Réinitialiser|Chercher|Titre|Contenu|Condition|Mot de passe (facultatif). Oublié, vos données sont perdues|Fusionner|Supprimer définitivement ?|Nœuds isolés|Stockage plein, exportez|Afficher les repères|Masquer les repères|Tout remplacer|Répétez le mot de passe|Leçon|Afficher|Masquer|Couvrir|Jouer un extrait|Attendre|Tous les liens|Conditionnels seuls|Simples seuls|Mots (aucun coché = tous)',
+        de: 'Lesen|Bearbeiten|Leinwand|Linear|Knoten|Link|Teste mich|Export|Import|Prüfen|Zurücksetzen|Suchen|Titel|Inhalt|Bedingung|Passwort (optional). Vergessen heißt Datenverlust|Zusammenführen|Endgültig löschen?|Isolierte Knoten|Speicher voll, bitte exportieren|Markierungen zeigen|Markierungen ausblenden|Alles ersetzen|Passwort wiederholen|Lektion|Zeigen|Verbergen|Abdecken|Abschnitt abspielen|Warten|Alle Links|Nur bedingte|Nur einfache|Wörter (keins = alle)',
+        es: 'Lectura|Edición|Lienzo|Lineal|Nodo|Enlace|Examíname|Exportar|Importar|Revisar|Restablecer|Buscar|Título|Contenido|Condición|Contraseña (opcional). Si la olvida, perderá sus datos|Fusionar|¿Eliminar para siempre?|Nodos aislados|Almacenamiento lleno, exporte|Mostrar etiquetas|Ocultar etiquetas|Reemplazar todo|Repita la contraseña|Lección|Mostrar|Ocultar|Cubrir|Reproducir fragmento|Esperar|Todos|Solo condicionales|Solo simples|Palabras (ninguna = todas)',
+        pt: 'Leitura|Edição|Tela|Linear|Nó|Ligação|Testa-me|Exportar|Importar|Verificar|Repor|Procurar|Título|Conteúdo|Condição|Senha (opcional). Se a esquecer, perde os dados|Juntar|Apagar para sempre?|Nós isolados|Armazenamento cheio, exporte|Mostrar etiquetas|Ocultar etiquetas|Substituir tudo|Repita a senha|Lição|Mostrar|Ocultar|Cobrir|Tocar trecho|Esperar|Todas|Só condicionais|Só simples|Palavras (nenhuma = todas)',
+        it: 'Lettura|Modifica|Tela|Lineare|Nodo|Legame|Interrogami|Esporta|Importa|Controlla|Azzera|Cerca|Titolo|Contenuto|Condizione|Password (facoltativa). Se la dimentichi, i dati sono persi|Unisci|Eliminare per sempre?|Nodi isolati|Memoria piena, esporta|Mostra etichette|Nascondi etichette|Sostituisci tutto|Ripeti la password|Lezione|Mostra|Nascondi|Copri|Riproduci brano|Attendi|Tutti|Solo condizionali|Solo semplici|Parole (nessuna = tutte)',
+        ru: 'Чтение|Правка|Холст|Список|Узел|Связь|Проверь меня|Экспорт|Импорт|Проверка|Сброс|Поиск|Заголовок|Текст|Условие|Пароль (необязательно). Забудете — данные пропадут|Объединить|Удалить навсегда?|Изолированные узлы|Память полна, сделайте экспорт|Показать метки|Скрыть метки|Заменить всё|Повторите пароль|Урок|Показать|Скрыть|Накрыть|Проиграть фрагмент|Ждать|Все связи|Только условные|Только обычные|Слова (ничего = все)',
+        zh: '阅读|编辑|画布|列表|节点|链接|考考我|导出|导入|检查|清空|搜索|标题|内容|条件|密码（可选）。忘记密码将永久丢失数据|合并|确定永久删除？|孤立节点|存储已满，请导出|显示标记|隐藏标记|全部替换|再次输入密码|课程|显示|隐藏|遮盖|播放片段|等待|全部链接|仅条件链接|仅普通链接|关键词（不选=全部）',
+        hi: 'पढ़ें|संपादन|कैनवस|सूची|नोड|लिंक|मेरी परीक्षा|निर्यात|आयात|जाँच|रीसेट|खोज|शीर्षक|सामग्री|शर्त|पासवर्ड (वैकल्पिक)। भूलने पर डेटा हमेशा के लिए खो जाएगा|मिलाएँ|हमेशा के लिए हटाएँ?|अलग-थलग नोड|भंडारण भर गया, निर्यात करें|टैग दिखाएँ|टैग छिपाएँ|सब बदलें|पासवर्ड दोहराएँ|पाठ|दिखाएँ|छिपाएँ|ढकें|अंश चलाएँ|रुकें|सभी लिंक|केवल सशर्त|केवल साधारण|शब्द (कोई नहीं = सभी)',
+      };
+
+      /* ===== 2. state and store ===== */
+      // Helpers: $ selects, uid makes a random id. KEY separates workspaces by #hash
+      const $ = (s) => document.querySelector(s),
+        uid = () => Math.random().toString(36).slice(2, 9);
+      const KEY = 'amigo' + location.hash,
+        empty = () => ({ nodes: [], links: [] });
+      const ui = {
+        lang: 'ar',
+        read: false,
+        linear: false,
+        test: false,
+        canvas: '',
+        from: null,
+        tagging: null,
+        shownTags: new Set(),
+        zoom: 1,
+        open: new Set(),
+        missed: [],
+        hidden: new Set(),
+        lkind: 'all',
+        words: [],
+        theme: { bg: '#070b16', ac: '#7c9cff' },
+      };
+      let db = empty(),
+        undoStack = [];
+      const t = (k) => LANGS[ui.lang].split('|')[KEYS.indexOf(k)];
+      let idb = null,
+        canSave = true;
+      // Promise wrapper for IndexedDB: resolves when the transaction completes, not the request
+      const request = (mode, op) =>
+        new Promise((ok, no) => {
+          const tx = idb.transaction('docs', mode),
+            r = op(tx.objectStore('docs'));
+          tx.oncomplete = () => ok(r.result);
+          tx.onerror = tx.onabort = () => no(tx.error);
+        });
+      const openDb = () =>
+        new Promise((ok, no) => {
+          const r = indexedDB.open('amigo', 1);
+          r.onupgradeneeded = () => r.result.createObjectStore('docs');
+          r.onsuccess = () => ok(r.result);
+          r.onerror = () => no(r.error);
+        });
+      /* media are Blobs, each stored once under "m:key"; the document record holds only their names */
+      let stored = new Set();
+      // Each Blob is stored once under m:<key>; the workspace document only keeps file names
+      async function save() {
+        if (!canSave) return;
+        const { lang, theme, linear, read, missed, lkind, words } = ui,
+          kept = db.nodes.map((n) => n.file).filter((f) => f?.blob);
+        const doc = {
+          db: JSON.parse(JSON.stringify(db, (k, v) => (k === 'blob' ? undefined : v))),
+          ui: { lang, theme, linear, read, missed, lkind, words },
+        };
+        try {
+          if (idb) {
+            await request('readwrite', (st) => {
+              kept.forEach((f) => stored.has(f.key) || st.put(f.blob, 'm:' + f.key));
+              return st.put(doc, KEY + '~2');
+            });
+            stored = new Set(kept.map((f) => f.key));
+          } else {
+            if (db.nodes.some((n) => n.file)) throw Error('media need IndexedDB');
+            localStorage.setItem(KEY, JSON.stringify(doc));
+          }
+        } catch {
+          alert(t('full'));
+        }
+      }
+      // Reattach files to their nodes and delete media no workspace references anymore
+      async function loadMedia() {
+        for (const { file: f } of db.nodes)
+          if (f && !f.blob) {
+            f.blob = await request('readonly', (st) => st.get('m:' + f.key));
+            if (f.blob) stored.add(f.key);
+          }
+        const keys = await request('readonly', (st) => st.getAllKeys()),
+          used = new Set();
+        for (const k of keys)
+          if (!k.startsWith('m:'))
+            (await request('readonly', (st) => st.get(k)))?.db?.nodes.forEach(
+              (n) => n.file && used.add(n.file.key),
+            );
+        const dead = keys.filter((k) => k.startsWith('m:') && !used.has(k.slice(2)));
+        if (dead.length)
+          await request('readwrite', (st) => {
+            dead.forEach((k) => st.delete(k));
+            return st.count();
+          });
+      }
+      // Drop references to missing nodes (they crashed render and were saved that way)
+      const prune = (d) => {
+        const ids = new Set(d.nodes.map((n) => n.id));
+        d.links = d.links.filter((l) => ids.has(l.a) && ids.has(l.b));
+        d.nodes.forEach((n) => n.tags?.forEach((g) => (g.refs = (g.refs || []).filter((r) => ids.has(r)))));
+      };
+      // Startup: read, migrate old formats, first render. If reading fails, saving is disabled
+      async function boot() {
+        try {
+          idb = await openDb();
+        } catch {
+          idb = null;
+        }
+        try {
+          let doc =
+              idb &&
+              ((await request('readonly', (st) => st.get(KEY + '~2'))) ||
+                (await request('readonly', (st) => st.get(KEY)))),
+            old = null;
+          if (!doc) {
+            old = localStorage.getItem(KEY);
+            doc = JSON.parse(old);
+          }
+          if (doc) {
+            db = doc.db;
+            Object.assign(ui, doc.ui);
+          }
+          /* migrate once; the old copy is removed only after the new one is written */
+          if (idb && old) {
+            await request('readwrite', (st) => st.put(doc, KEY));
+            localStorage.removeItem(KEY);
+          }
+          prune(db);
+          db.nodes.forEach(upgrade);
+          if (idb) await loadMedia();
+        } catch (e) {
+          canSave = false;
+          alert('⚠ ' + e);
+        }
+        if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+        render();
+      }
+      /* undo snapshots keep each attached file once */
+      // Undo snapshots are JSON strings; each Blob is replaced by its index in files, not copied
+      const files = [];
+      const pack = () =>
+        JSON.stringify(db, (k, v) => {
+          if (k !== 'blob') return v;
+          const i = files.indexOf(v);
+          return i < 0 ? files.push(v) - 1 : i;
+        });
+      const unpack = (x) => JSON.parse(x, (k, v) => (k === 'blob' ? files[v] : v));
+      /* every data change goes through commit: read guard, undo, save, render */
+      // The single entry point for data changes. Does nothing in read mode
+      function commit(change) {
+        if (ui.read) return;
+        undoStack.push(pack());
+        if (undoStack.length > 50) undoStack.shift();
+        change();
+        save();
+        render();
+      }
+
+      /* ===== 3. logic ===== */
+      const byId = (id) => db.nodes.find((n) => n.id === id);
+      const norm = (s) =>
+        s
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f\u064B-\u065F\u0670\u0640]/g, '')
+          .toLowerCase();
+      const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
+      const ends = (l) => (l.dir === '<' ? [l.b, l.a] : [l.a, l.b]);
+      /* dynamic value: decimal, 0x hex, 0b binary, or an operation on incoming links */
+      // Value of a num/calc node from incoming links; seen detects cycles. Throws a message string
+      function value(n, seen = new Set()) {
+        if (n.type !== 'calc') {
+          const s = n.body.trim();
+          if (!s || isNaN(Number(s))) throw '⚠ type: ' + (n.title || s);
+          return Number(s);
+        }
+        if (seen.has(n.id)) throw '⚠ loop';
+        const path = new Set(seen).add(n.id);
+        const v = db.links
+          .filter((l) => l.dir !== '=' && ends(l)[1] === n.id)
+          .map((l) => value(byId(ends(l)[0]), path));
+        if (v.length < 2) throw '⚠ 2+ inputs';
+        const ops = {
+          '+': (a, b) => a + b,
+          '-': (a, b) => a - b,
+          '*': (a, b) => a * b,
+          '/': (a, b) => a / b,
+        };
+        const r = v.reduce(ops[n.op || '+']);
+        if (!isFinite(r)) throw '⚠ ÷0';
+        return r;
+      }
+      const result = (n) => {
+        try {
+          const r = value(n);
+          return r + (Number.isInteger(r) && r >= 0 ? '  |  0x' + r.toString(16).toUpperCase() : '');
+        } catch (e) {
+          return e;
+        }
+      };
+      function removeNode(id) {
+        db.nodes.filter((n) => n.p === id).forEach((n) => removeNode(n.id));
+        db.nodes = db.nodes.filter((n) => n.id !== id);
+        db.links = db.links.filter((l) => l.a !== id && l.b !== id);
+        db.nodes.forEach((n) => (n.tags || []).forEach((g) => (g.refs = g.refs.filter((r) => r !== id))));
+      }
+      const allTags = () => db.nodes.flatMap((n) => (n.tags || []).map((g) => [n, g]));
+      const findTag = (id) => allTags().find(([, g]) => g.id === id);
+
+      /* first area of the canvas that no card occupies */
+      // First place on the canvas not covered by a card
+      function freeSpot(canvas, x0, y0, cols) {
+        const boxes = db.nodes
+          .filter((n) => n.p === canvas)
+          .map((n) => {
+            const e = $(`#board [data-node="${CSS.escape(n.id)}"]`);
+            return { x: +n.x, y: +n.y, w: +n.w || 220, h: e ? e.offsetHeight : 200 };
+          });
+        for (let y = y0; ; y += 40)
+          for (let c = 0; c < cols; c++) {
+            const x = x0 + c * 250;
+            if (
+              !boxes.some((b) => x < b.x + b.w + 20 && b.x < x + 240 && y < b.y + b.h + 20 && b.y < y + 220)
+            )
+              return { x, y };
+          }
+      }
+
+      /* ===== Python programs: a "prog" node folds a canvas of statement blocks; links carry control keywords ===== */
+      // Interpreter: each block is one Python line; links carry if/else/for/while/do.
+      // Pipeline: lex > evaluate > runProgram (execute) and generate (export .py).
+      // Known gaps vs Python: 4/2 gives 2, no chained comparisons, no break/continue
+      const BLOCKS = {
+        set: { icon: '📥', hint: 'x = 1' },
+        print: { icon: '🖨', hint: '"x =", x' },
+        def: { icon: 'ƒ', hint: 'area(w, h)' },
+        return: { icon: '↩', hint: 'w * h' },
+      };
+      const ORDER = ['do', 'if', 'elif', 'else', 'while', 'for'];
+      const TOKEN =
+        /\s*(0x[0-9a-fA-F]+|\d+(?:\.\d+)?|"[^"\\\n]*"|'[^'\\\n]*'|[A-Za-z_\u0621-\u064A][\w\u0621-\u064A]*|\/\/|[=!<>]=|[-+*\/%<>(),=])/y;
+      function lex(src) {
+        const out = [],
+          text = (src || '').trim();
+        TOKEN.lastIndex = 0;
+        while (TOKEN.lastIndex < text.length) {
+          const m = TOKEN.exec(text);
+          if (!m) throw '⚠ syntax';
+          out.push(m[1]);
+        }
+        return out;
+      }
+      const PREC = {
+        or: 1,
+        and: 2,
+        '==': 3,
+        '!=': 3,
+        '<': 3,
+        '>': 3,
+        '<=': 3,
+        '>=': 3,
+        '+': 4,
+        '-': 4,
+        '*': 5,
+        '/': 5,
+        '//': 5,
+        '%': 5,
+      };
+      const OPS = {
+        or: (a, b) => a || b,
+        and: (a, b) => a && b,
+        '==': (a, b) => a === b,
+        '!=': (a, b) => a !== b,
+        '<': (a, b) => a < b,
+        '>': (a, b) => a > b,
+        '<=': (a, b) => a <= b,
+        '>=': (a, b) => a >= b,
+        '+': (a, b) => a + b,
+        '-': (a, b) => a - b,
+        '*': (a, b) => a * b,
+        '/': (a, b) => a / b,
+        '//': (a, b) => Math.floor(a / b),
+        '%': (a, b) => ((a % b) + b) % b,
+      };
+      const typeName = (v) => ({ number: 'int', string: 'str', boolean: 'bool' })[typeof v] || 'None';
+      function typed(v, type) {
+        if (typeName(v) !== type) throw `⚠ TypeError: ${typeName(v)} ≠ ${type}`;
+        return v;
+      }
+      const show = (v) =>
+        v === true
+          ? 'True'
+          : v === false
+            ? 'False'
+            : v === null
+              ? 'None'
+              : Array.isArray(v)
+                ? '[' + v.join(', ') + ']'
+                : String(v);
+      // Precedence-climbing parser; dead>0 means parse without executing (short-circuit)
+      function evaluate(tokens, vars, call, many) {
+        let i = 0,
+          dead = 0;
+        const list = () => {
+          const a = [];
+          while (i < tokens.length && tokens[i] !== ')') {
+            a.push(expr(0));
+            if (tokens[i] !== ',') break;
+            i++;
+          }
+          return a;
+        };
+        const unary = () => {
+          const k = tokens[i++];
+          if (k === undefined) throw '⚠ syntax';
+          if (k === '(') {
+            const v = expr(0);
+            if (tokens[i++] !== ')') throw '⚠ )';
+            return v;
+          }
+          if (k === 'not') {
+            const v = expr(2);
+            return dead ? false : !typed(v, 'bool');
+          }
+          if (k === '-') {
+            const v = unary();
+            return dead ? 0 : -typed(v, 'int');
+          }
+          if (/^\d/.test(k)) return Number(k);
+          if (k[0] === '"' || k[0] === "'") return k.slice(1, -1);
+          if (k === 'True' || k === 'False') return k === 'True';
+          if (tokens[i] === '(') {
+            i++;
+            const args = list();
+            if (tokens[i++] !== ')') throw '⚠ )';
+            return dead ? 0 : call(k, args);
+          }
+          if (dead) return 0;
+          if (vars.has(k)) return vars.get(k);
+          throw '⚠ NameError: ' + k;
+        };
+        const expr = (min) => {
+          let a = unary();
+          while (PREC[tokens[i]] > min) {
+            const op = tokens[i++],
+              skip = (op === 'or' && a === true) || (op === 'and' && a === false);
+            if (skip) dead++;
+            const b = expr(PREC[op]);
+            if (skip) {
+              dead--;
+              continue;
+            }
+            if (dead) continue;
+            if (op !== '==' && op !== '!=') {
+              const type =
+                op === 'or' || op === 'and' ? 'bool' : op === '+' && typeof a === 'string' ? 'str' : 'int';
+              typed(a, type);
+              typed(b, type);
+            }
+            if (['/', '//', '%'].includes(op) && !b) throw '⚠ ZeroDivisionError';
+            a = OPS[op](a, b);
+            if (a.length > 10000) throw '⚠ MemoryError';
+          }
+          return a;
+        };
+        const v = many ? list() : expr(0);
+        if (i < tokens.length) throw '⚠ ' + tokens[i];
+        return v;
+      }
+      const isBlock = (n) => !!n && n.type === 'code';
+      const isProg = (n) => !!n && n.type === 'prog';
+      const inProg = () => isProg(byId(ui.canvas));
+      const flow = () =>
+        db.links.filter((l) => l.dir !== '=' && isBlock(byId(ends(l)[0])) && isBlock(byId(ends(l)[1])));
+      const to = (l) => l && byId(ends(l)[1]);
+      const next = (n) => to(flow().find((l) => !l.label && ends(l)[0] === n.id));
+      const branches = (n) =>
+        flow()
+          .filter((l) => l.label && ends(l)[0] === n.id)
+          .sort((a, b) => ORDER.indexOf(a.label) - ORDER.indexOf(b.label));
+      const blocksOf = (pid) => db.nodes.filter((n) => n.p === pid && isBlock(n));
+      /* sequences start at blocks nothing flows into: functions first, then top to bottom */
+      const starts = (pid) =>
+        blocksOf(pid)
+          .filter((n) => !flow().some((l) => ends(l)[1] === n.id))
+          .sort((a, b) => (b.kind === 'def') - (a.kind === 'def') || a.y - b.y || a.x - b.x);
+      const dataVars = () =>
+        db.nodes
+          .filter((n) => n.type === 'num' || n.type === 'calc')
+          .flatMap((n) => {
+            try {
+              return [[n.title, value(n)]];
+            } catch {
+              return [];
+            }
+          });
+      // Limits: 2000 steps, depth 50, strings of 10000 chars. A fault carries its block id
+      function runProgram(pid) {
+        const out = new Map(),
+          funcs = new Map(),
+          globals = new Map(dataVars());
+        let steps = 0,
+          depth = 0;
+        const tick = () => {
+          if (++steps > 2000) throw '⚠ ∞';
+        };
+        const call = (name, args) => {
+          if (name === 'range') {
+            const [a, b] = args.length > 1 ? args : [0, args[0]];
+            return Array.from(
+              { length: Math.max(0, Math.min(2000, typed(b, 'int') - typed(a, 'int'))) },
+              (_, k) => a + k,
+            );
+          }
+          if (name === 'str') return show(args[0]);
+          if (name === 'len') return args[0].length;
+          const f = funcs.get(name);
+          if (!f) throw '⚠ NameError: ' + name;
+          if (args.length !== f.params.length) throw `⚠ ${name}(): ${f.params.length} args`;
+          if (++depth > 50) throw '⚠ RecursionError';
+          const r = walk(f.body, new Map([...globals, ...f.params.map((k, j) => [k, args[j]])]));
+          depth--;
+          return r ? r.value : null;
+        };
+        const walk = (n, vars) => {
+          const test = (c) => typed(evaluate(c, vars, call), 'bool');
+          for (; n; n = next(n)) {
+            try {
+              tick();
+              const tk = lex(n.body);
+              if (n.kind === 'def')
+                funcs.set(tk[0], {
+                  params: tk.slice(2, -1).filter((k) => k !== ','),
+                  body: to(branches(n).find((l) => l.label === 'do')),
+                });
+              else if (n.kind === 'return') return { value: evaluate(tk, vars, call) };
+              else if (n.kind === 'print') {
+                const line = evaluate(tk, vars, call, true).map(show).join(' ');
+                out.set(n.id, [...(out.get(n.id) || []), line]);
+              } else if (tk[1] === '=') vars.set(tk[0], evaluate(tk.slice(2), vars, call));
+              else evaluate(tk, vars, call);
+              let taken = false,
+                r;
+              for (const l of branches(n)) {
+                if (l.label === 'do') continue;
+                if (l.label === 'else') {
+                  if (!taken) r = walk(to(l), vars);
+                } else {
+                  const c = lex(l.cond);
+                  if (l.label === 'while')
+                    while (!r && test(c)) {
+                      tick();
+                      r = walk(to(l), vars);
+                    }
+                  else if (l.label === 'for') {
+                    if (c[1] !== 'in') throw '⚠ for x in …';
+                    for (const v of evaluate(c.slice(2), vars, call)) {
+                      tick();
+                      vars.set(c[0], v);
+                      r = walk(to(l), vars);
+                      if (r) break;
+                    }
+                  } else {
+                    if (l.label === 'if') taken = false;
+                    if (!taken && test(c)) {
+                      taken = true;
+                      r = walk(to(l), vars);
+                    }
+                  }
+                }
+                if (r) return r;
+              }
+            } catch (e) {
+              throw e.block ? e : { block: n.id, msg: String(e) };
+            }
+          }
+        };
+        try {
+          starts(pid).forEach((n) => walk(n, globals));
+          return { out };
+        } catch (fault) {
+          return { out, fault };
+        }
+      }
+      // Emit Python in the same order runProgram executes
+      function generate(pid) {
+        const lines = [];
+        const block = (n, pad, path) => {
+          const seen = new Set(path);
+          for (; n; n = next(n)) {
+            if (seen.has(n.id)) {
+              lines.push(pad + '# ⚠ loop');
+              return;
+            }
+            seen.add(n.id);
+            const src = n.body.trim();
+            if (n.title) lines.push(pad + '# ' + n.title);
+            lines.push(
+              pad +
+                (n.kind === 'print'
+                  ? `print(${src})`
+                  : n.kind === 'def'
+                    ? `def ${src}:`
+                    : n.kind === 'return'
+                      ? `return ${src}`
+                      : src),
+            );
+            for (const l of branches(n)) {
+              if (l.label !== 'do') lines.push(`${pad}${l.label}${l.cond ? ' ' + l.cond : ''}:`);
+              const before = lines.length;
+              block(to(l), pad + '    ', seen);
+              if (lines.length === before) lines.push(pad + '    pass');
+            }
+          }
+        };
+        starts(pid).forEach((n) => block(n, '', []));
+        const code = lines.join('\n');
+        const names = new Set(
+          code.replace(/"[^"\n]*"|'[^'\n]*'|#.*$/gm, '').match(/[A-Za-z_\u0621-\u064A][\w\u0621-\u064A]*/g),
+        );
+        const data = dataVars()
+          .filter(([k]) => k && names.has(k))
+          .map(([k, v]) => `${k} = ${v}`);
+        return [...data, code].join('\n');
+      }
+      let results = new Map();
+      function programView(n) {
+        const r = results.get(n.id) || { out: new Map() },
+          open = ui.open.has(n.id),
+          blocks = blocksOf(n.id);
+        const toggle = btn('fold', (open ? '▾ ' : '▸ ') + 'Python (' + blocks.length + ')', n.id);
+        if (!open)
+          return (
+            toggle +
+            [...r.out.values()].map((x) => `<output>${esc(x.join('\n'))}</output>`).join('') +
+            (r.fault ? `<p>${esc(r.fault.msg)}</p>` : '')
+          );
+        const x = Math.min(...blocks.map((b) => +b.x)) - 10,
+          y = Math.min(...blocks.map((b) => +b.y)) - 10;
+        return (
+          toggle +
+          (blocks.length
+            ? `<div class="mini"><svg></svg>${blocks.map((b) => card(b, x, y)).join('')}</div>`
+            : '')
+        );
+      }
+      const blockForm = (n) =>
+        form(
+          [
+            ['body', BLOCKS[n.kind].hint, n.body],
+            ['title', '#', n.title],
+          ],
+          (v) =>
+            commit(() => {
+              Object.assign(n, v);
+              if (!byId(n.id)) db.nodes.push(n);
+            }),
+        );
+      // Control link between two blocks; old is set when editing
+      function linkBlocks(a, b, old) {
+        const labels = [...(a.kind === 'def' ? ['do'] : []), '', 'if', 'elif', 'else', 'while', 'for'];
+        form(
+          [
+            ['label', '→', old ? old.label : labels[0], 'select', labels.map((o) => [o, o || 'next'])],
+            ['cond', 'x > 0 / i in range(3)', old?.cond || ''],
+          ],
+          (v) => {
+            if (['if', 'elif', 'while', 'for'].includes(v.label) && !v.cond.trim())
+              return alert('⚠ ' + v.label + ' …');
+            commit(() => {
+              if (v.label !== 'elif')
+                db.links = db.links.filter((l) => !(l.a === a.id && l.label === v.label));
+              db.links = db.links.filter((l) => l.id !== old?.id);
+              db.links.push({
+                id: old?.id || uid(),
+                a: a.id,
+                b: b.id,
+                dir: '>',
+                label: v.label,
+                cond: ['', 'else', 'do'].includes(v.label) ? '' : v.cond.trim(),
+              });
+            });
+          },
+        );
+      }
+
+      /* ===== link filter: view only; the word list is rebuilt from the current links ===== */
+      const word = (l) => (l.label || '').trim();
+      // The link filter only changes the view
+      const isCond = (l) => !!(l.cond || '').trim() || /^(if|elif|else|then|while)$/i.test(word(l));
+      const linkShown = (l) =>
+        (ui.lkind === 'cond' ? isCond(l) : ui.lkind === 'plain' ? !isCond(l) : true) &&
+        (!ui.words.length || ui.words.includes(word(l)));
+      const filterBtn = () =>
+        btn('linkFilter', '🔀 ' + t('link'), '', ui.lkind !== 'all' || ui.words.length ? 'on' : '');
+      function linkFilter() {
+        const count = new Map();
+        db.links.forEach((l) => count.set(word(l), (count.get(word(l)) || 0) + 1));
+        form(
+          [
+            [
+              'kind',
+              '⇄',
+              ui.lkind,
+              'select',
+              [
+                ['all', t('lAll')],
+                ['cond', t('lCond')],
+                ['plain', t('lPlain')],
+              ],
+            ],
+            [
+              'words',
+              t('lWords'),
+              '',
+              'checks',
+              [...count.keys()].sort().map((w) => [w, `${w || '∅'} (${count.get(w)})`, ui.words.includes(w)]),
+            ],
+          ],
+          (v, el) => {
+            ui.lkind = v.kind;
+            ui.words = new FormData(el).getAll('words');
+            save();
+            render();
+          },
+        );
+      }
+
+      /* ===== 4. views ===== */
+      // Button factory: data-act names a function in actions. type=button keeps dialogs open
+      const btn = (act, label, id = '', cls = '') =>
+        `<button type="button" data-act="${act}" data-id="${esc(id)}" class="${cls}">${label}</button>`;
+      const arrow = (d) => (d === '=' ? '↔' : (d === '>') !== (ui.lang === 'ar') ? '→' : '←');
+      const place = (g) => `left:${+g.x}%;top:${+g.y}%;` + (g.w ? `width:${+g.w}%;height:${+g.h}%` : '');
+      const kindOf = (f) => (f.type || '').split('/')[0];
+      const urls = new WeakMap();
+      const url = (f) => {
+        let u = urls.get(f.blob);
+        if (!u) urls.set(f.blob, (u = URL.createObjectURL(f.blob)));
+        return u;
+      };
+      const clock = (x) => Math.floor(x / 60) + ':' + String(Math.floor(x % 60)).padStart(2, '0');
+      function timeline(n, src, kind) {
+        const tags = (n.tags || []).filter((g) => !g.text).sort((a, b) => a.at - b.at);
+        return (
+          `<div class="clip"><${kind} src="${src}" controls preload="metadata"></${kind}>` +
+          btn('mark', '🏷 ⏱', n.id, 'ed') +
+          tags
+            .map(
+              (g) =>
+                `<div>${btn('seek', '▶ ' + clock(+g.at), g.id)} ${btn('tag', `<span class="q">${esc(g.label)}</span>`, g.id)}</div>`,
+            )
+            .join('') +
+          '</div>'
+        );
+      }
+      // An image with clickable tags on top
+      function picture(n, src) {
+        const tags = (n.tags || []).filter((g) => !g.text),
+          on = ui.tagging === n.id;
+        const open = on || ui.shownTags.has(n.id);
+        return (
+          `<div class="fig ${open ? 'open' : ''}"><div class="pic ${on ? 'draw' : ''}" data-pic="${esc(n.id)}"><img src="${src}" alt="">` +
+          tags
+            .map(
+              (g) =>
+                `<button type="button" class="tag ${g.w ? '' : 'pin'}" style="${place(g)}" data-act="tag" data-id="${esc(g.id)}"><span class="q">${esc(g.label)}</span></button>`,
+            )
+            .join('') +
+          '</div>' +
+          (tags.length
+            ? `<button type="button" data-act="showTags" data-id="${esc(n.id)}" class="${open ? 'on' : ''}">👁 ${t(open ? 'hideTags' : 'showTags')}</button> `
+            : '') +
+          btn('tagging', '🏷', n.id, on ? 'on ed' : 'ed') +
+          '<div class="legend">' +
+          tags
+            .map(
+              (g) =>
+                `<div>${btn('tag', `<span class="q">${esc(g.label)}</span>`, g.id)} <span class="q">${g.refs
+                  .map(byId)
+                  .filter(Boolean)
+                  .map((r) => esc(r.title))
+                  .join('، ')}</span></div>`,
+            )
+            .join('') +
+          '</div></div>'
+        );
+      }
+      /* ----- 3D models: GLB/glTF, STL, OBJ, PLY ----- */
+      // Every parser yields non-indexed triangles: parts [{p, n, c, u, tex}]. The model is then centred and
+      // scaled to radius 1, so a 3D tag is simply a point {p:[x,y,z]} in that space.
+      const is3d = (f) => /\.(glb|gltf|stl|obj|ply)$/i.test(f.name);
+      const newPart = () => ({ p: [], n: [], c: [], u: [], tex: null });
+      const addVertex = (m, p, c = [0.72, 0.76, 0.85], n = [0, 0, 0], u = [0, 0]) => {
+        m.p.push(...p);
+        m.n.push(...n);
+        m.c.push(...c);
+        m.u.push(...u);
+      };
+      // component types shared by glTF and PLY: [DataView getter, bytes, normalisation divisor]
+      const NUM = {
+        5120: ['getInt8', 1, 127],
+        5121: ['getUint8', 1, 255],
+        5122: ['getInt16', 2, 32767],
+        5123: ['getUint16', 2, 65535],
+        5124: ['getInt32', 4, 1],
+        5125: ['getUint32', 4, 1],
+        5126: ['getFloat32', 4, 1],
+        5130: ['getFloat64', 8, 1],
+      };
+      const PLY = {
+        char: 5120,
+        int8: 5120,
+        uchar: 5121,
+        uint8: 5121,
+        short: 5122,
+        int16: 5122,
+        ushort: 5123,
+        uint16: 5123,
+        int: 5124,
+        int32: 5124,
+        uint: 5125,
+        uint32: 5125,
+        float: 5126,
+        float32: 5126,
+        double: 5130,
+        float64: 5130,
+      };
+      function parseSTL(buf) {
+        const m = newPart(),
+          dv = new DataView(buf),
+          count = buf.byteLength > 83 ? dv.getUint32(80, true) : 0;
+        if (buf.byteLength === 84 + count * 50) {
+          for (let i = 0; i < count; i++)
+            for (let v = 1; v < 4; v++)
+              addVertex(
+                m,
+                [0, 4, 8].map((k) => dv.getFloat32(84 + i * 50 + v * 12 + k, true)),
+              );
+        } else
+          for (const x of new TextDecoder().decode(buf).matchAll(/vertex\s+(\S+)\s+(\S+)\s+(\S+)/g))
+            addVertex(m, [+x[1], +x[2], +x[3]]);
+        return [m];
+      }
+      function parseOBJ(text) {
+        const m = newPart(),
+          v = [];
+        for (const line of text.split('\n')) {
+          const [k, ...a] = line.trim().split(/\s+/);
+          if (k === 'v') v.push(a.map(Number));
+          else if (k === 'f') {
+            const f = a.map((s) => {
+              const i = parseInt(s);
+              return v[i < 0 ? v.length + i : i - 1];
+            });
+            for (let i = 2; i < f.length; i++)
+              for (const q of [f[0], f[i - 1], f[i]])
+                addVertex(m, q.slice(0, 3), q.length > 5 ? q.slice(3, 6) : undefined);
+          }
+        }
+        return [m];
+      }
+      function parsePLY(buf) {
+        const head = new TextDecoder().decode(buf.slice(0, 65536)),
+          end = head.match(/end_header\r?\n/);
+        if (!end) throw Error('PLY header');
+        const elements = [];
+        let format = '';
+        for (const line of head.slice(0, end.index).split('\n')) {
+          const w = line.trim().split(/\s+/);
+          if (w[0] === 'format') format = w[1];
+          if (w[0] === 'element') elements.push({ name: w[1], count: +w[2], props: [] });
+          if (w[0] === 'property')
+            elements
+              .at(-1)
+              .props.push(
+                w[1] === 'list'
+                  ? { list: PLY[w[2]], type: PLY[w[3]], name: w[4] }
+                  : { type: PLY[w[1]], name: w[2] },
+              );
+        }
+        // the header is ASCII, so its character length equals its byte length
+        let at = end.index + end[0].length;
+        const dv = new DataView(buf),
+          words = format === 'ascii' ? new TextDecoder().decode(buf.slice(at)).split(/\s+/) : null;
+        let w = 0;
+        const read = (type) => {
+          if (words) return +words[w++];
+          const [get, size] = NUM[type],
+            x = dv[get](at, format !== 'binary_big_endian');
+          at += size;
+          return x;
+        };
+        const m = newPart(),
+          verts = [];
+        for (const el of elements)
+          for (let i = 0; i < el.count; i++) {
+            const o = {};
+            for (const q of el.props)
+              o[q.name] = q.list
+                ? Array.from({ length: read(q.list) }, () => read(q.type))
+                : read(q.type) / (/^(red|green|blue)$/.test(q.name) ? NUM[q.type][2] : 1);
+            if (el.name === 'vertex') verts.push(o);
+            const f = el.name === 'face' && (o.vertex_indices || o.vertex_index);
+            if (f)
+              for (let k = 2; k < f.length; k++)
+                for (const j of [f[0], f[k - 1], f[k]]) {
+                  const q = verts[j];
+                  addVertex(m, [q.x, q.y, q.z], q.red === undefined ? undefined : [q.red, q.green, q.blue]);
+                }
+          }
+        return [m];
+      }
+      // column-major 4x4 product, and the local matrix of a glTF node
+      const mul = (a, b) =>
+        Array.from({ length: 16 }, (_, i) =>
+          [0, 1, 2, 3].reduce((s, k) => s + a[k * 4 + (i % 4)] * b[i - (i % 4) + k], 0),
+        );
+      function nodeMatrix(n) {
+        if (n.matrix) return n.matrix;
+        const [x, y, z, w] = n.rotation || [0, 0, 0, 1],
+          [a, b, c] = n.scale || [1, 1, 1],
+          [tx, ty, tz] = n.translation || [0, 0, 0];
+        return [
+          (1 - 2 * (y * y + z * z)) * a,
+          2 * (x * y + z * w) * a,
+          2 * (x * z - y * w) * a,
+          0,
+          2 * (x * y - z * w) * b,
+          (1 - 2 * (x * x + z * z)) * b,
+          2 * (y * z + x * w) * b,
+          0,
+          2 * (x * z + y * w) * c,
+          2 * (y * z - x * w) * c,
+          (1 - 2 * (x * x + y * y)) * c,
+          0,
+          tx,
+          ty,
+          tz,
+          1,
+        ];
+      }
+      async function parseGLTF(buf) {
+        let json, bin;
+        const dv = new DataView(buf);
+        if (dv.getUint32(0, true) === 0x46546c67) {
+          for (let o = 12; o < buf.byteLength;) {
+            const len = dv.getUint32(o, true),
+              data = new Uint8Array(buf, o + 8, len);
+            if (dv.getUint32(o + 4, true) === 0x4e4f534a) json = JSON.parse(new TextDecoder().decode(data));
+            else bin ??= data;
+            o += 8 + len;
+          }
+        } else json = JSON.parse(new TextDecoder().decode(buf));
+        const bad = (json.extensionsRequired || []).filter((e) => /draco|meshopt|basisu/i.test(e));
+        if (bad.length) throw Error(bad.join());
+        // only self-contained files: a single .gltf cannot reach sibling .bin or image files
+        const fetchData = async (uri) => {
+          if (!uri.startsWith('data:')) throw Error('external file: ' + uri + ' (use .glb)');
+          return (await fetch(uri)).blob();
+        };
+        const buffers = await Promise.all(
+          json.buffers.map(async (b) =>
+            b.uri ? new Uint8Array(await (await fetchData(b.uri)).arrayBuffer()) : bin,
+          ),
+        );
+        const view = (i) => {
+          const v = json.bufferViews[i];
+          return buffers[v.buffer].subarray(v.byteOffset || 0, (v.byteOffset || 0) + v.byteLength);
+        };
+        const read = (i) => {
+          const a = json.accessors[i];
+          if (a.sparse || a.bufferView === undefined) throw Error('sparse accessor');
+          const [get, size, max] = NUM[a.componentType],
+            count = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }[a.type],
+            bytes = view(a.bufferView),
+            stride = json.bufferViews[a.bufferView].byteStride || count * size;
+          const d = new DataView(bytes.buffer, bytes.byteOffset + (a.byteOffset || 0));
+          return Array.from({ length: a.count }, (_, k) =>
+            Array.from(
+              { length: count },
+              (_, c) => d[get](k * stride + c * size, true) / (a.normalized ? max : 1),
+            ),
+          );
+        };
+        const images = new Map(),
+          parts = [],
+          gamma = (x) => x ** (1 / 2.2);
+        const image = (i) => {
+          if (!images.has(i)) {
+            const im = json.images[i];
+            images.set(
+              i,
+              (im.uri
+                ? fetchData(im.uri)
+                : Promise.resolve(new Blob([view(im.bufferView)], { type: im.mimeType }))
+              ).then(createImageBitmap),
+            );
+          }
+          return images.get(i);
+        };
+        const visit = async (id, parent) => {
+          const node = json.nodes[id],
+            M = mul(parent, nodeMatrix(node));
+          const apply = ([x, y, z], w) =>
+            [0, 1, 2].map((r) => M[r] * x + M[4 + r] * y + M[8 + r] * z + M[12 + r] * w);
+          for (const prim of node.mesh === undefined ? [] : json.meshes[node.mesh].primitives) {
+            if ((prim.mode ?? 4) !== 4) continue;
+            const at = prim.attributes,
+              pos = read(at.POSITION),
+              nor = at.NORMAL !== undefined && read(at.NORMAL),
+              col = at.COLOR_0 !== undefined && read(at.COLOR_0),
+              uv = at.TEXCOORD_0 !== undefined && read(at.TEXCOORD_0);
+            const pbr = json.materials?.[prim.material]?.pbrMetallicRoughness || {},
+              base = pbr.baseColorFactor || [0.8, 0.8, 0.8],
+              m = newPart();
+            if (pbr.baseColorTexture && uv)
+              m.tex = await image(json.textures[pbr.baseColorTexture.index].source);
+            for (const i of prim.indices === undefined ? pos.keys() : read(prim.indices).flat()) {
+              const n = nor ? apply(nor[i], 0) : [0, 0, 0],
+                len = Math.hypot(...n) || 1;
+              addVertex(
+                m,
+                apply(pos[i], 1),
+                [0, 1, 2].map((k) =>
+                  gamma((pbr.baseColorFactor || !m.tex ? base[k] : 1) * (col ? col[i][k] : 1)),
+                ),
+                n.map((x) => x / len),
+                uv ? uv[i] : undefined,
+              );
+            }
+            parts.push(m);
+          }
+          for (const child of node.children || []) await visit(child, M);
+        };
+        for (const id of json.scenes[json.scene || 0].nodes) await visit(id, nodeMatrix({}));
+        return parts;
+      }
+      const meshes = new WeakMap(); // Blob -> Promise of a parsed mesh
+      function loadMesh(blob, name) {
+        if (!meshes.has(blob))
+          meshes.set(
+            blob,
+            (async () => {
+              const buf = await blob.arrayBuffer(),
+                ext = name.split('.').pop().toLowerCase();
+              const parts =
+                ext === 'stl'
+                  ? parseSTL(buf)
+                  : ext === 'ply'
+                    ? parsePLY(buf)
+                    : ext === 'obj'
+                      ? parseOBJ(new TextDecoder().decode(buf))
+                      : await parseGLTF(buf);
+              const lo = [Infinity, Infinity, Infinity],
+                hi = [-Infinity, -Infinity, -Infinity];
+              for (const m of parts)
+                for (let i = 0; i < m.p.length; i++) {
+                  const k = i % 3;
+                  lo[k] = Math.min(lo[k], m.p[i]);
+                  hi[k] = Math.max(hi[k], m.p[i]);
+                }
+              const radius = Math.hypot(...hi.map((h, k) => h - lo[k])) / 2;
+              if (!(radius > 0)) throw Error('empty model');
+              let triangles = 0;
+              for (const m of parts) {
+                m.p = new Float32Array(m.p.map((x, i) => (x - (lo[i % 3] + hi[i % 3]) / 2) / radius));
+                triangles += m.p.length / 9;
+              }
+              return { parts, triangles };
+            })(),
+          );
+        return meshes.get(blob);
+      }
+      // Moller-Trumbore on every triangle: nearest t where o + t*d meets the surface
+      function raycast(mesh, o, d) {
+        let best = Infinity;
+        const cross = (a, b) => [
+            a[1] * b[2] - a[2] * b[1],
+            a[2] * b[0] - a[0] * b[2],
+            a[0] * b[1] - a[1] * b[0],
+          ],
+          dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+        for (const { p } of mesh.parts)
+          for (let i = 0; i < p.length; i += 9) {
+            const a = [p[i], p[i + 1], p[i + 2]],
+              e1 = [p[i + 3] - a[0], p[i + 4] - a[1], p[i + 5] - a[2]],
+              e2 = [p[i + 6] - a[0], p[i + 7] - a[1], p[i + 8] - a[2]],
+              h = cross(d, e2),
+              det = dot(e1, h);
+            if (Math.abs(det) < 1e-12) continue;
+            const s = [o[0] - a[0], o[1] - a[1], o[2] - a[2]],
+              u = dot(s, h) / det;
+            if (u < 0 || u > 1) continue;
+            const q = cross(s, e1),
+              v = dot(d, q) / det;
+            if (v < 0 || u + v > 1) continue;
+            const t = dot(e2, q) / det;
+            if (t > 1e-4 && t < best) best = t;
+          }
+        return best;
+      }
+      // One hidden WebGL2 context serves every viewer (browsers allow only a few); each viewer copies the image
+      let gpu;
+      function renderer() {
+        if (gpu) return gpu;
+        const canvas = document.createElement('canvas'),
+          gl = canvas.getContext('webgl2');
+        if (!gl) throw Error('WebGL2');
+        const program = gl.createProgram();
+        for (const [type, src] of [
+          [
+            gl.VERTEX_SHADER,
+            `#version 300 es
+  layout(location=0) in vec3 p;layout(location=1) in vec3 n;layout(location=2) in vec3 c;layout(location=3) in vec2 u;
+  uniform mat3 R;uniform vec3 T;uniform float f,asp;out vec3 vn,vv,vc;out vec2 vu;
+  void main(){vv=R*p+T;vn=R*n;vc=c;vu=u;gl_Position=vec4(vv.x*f/asp,vv.y*f,(vv.z*100.01+2.)/-99.99,-vv.z);}`,
+          ],
+          [
+            gl.FRAGMENT_SHADER,
+            `#version 300 es
+  precision highp float;in vec3 vn,vv,vc;in vec2 vu;uniform sampler2D t;uniform bool textured;out vec4 o;
+  void main(){vec3 N=length(vn)>.5?normalize(vn):normalize(cross(dFdx(vv),dFdy(vv)));
+  float light=.35+.65*abs(dot(N,normalize(vec3(.3,.4,1.))));o=vec4(vc*(textured?texture(t,vu).rgb:vec3(1.))*light,1.);}`,
+          ],
+        ]) {
+          const s = gl.createShader(type);
+          gl.shaderSource(s, src);
+          gl.compileShader(s);
+          gl.attachShader(program, s);
+        }
+        gl.linkProgram(program);
+        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
+        gl.useProgram(program);
+        gl.enable(gl.DEPTH_TEST);
+        const uniform = Object.fromEntries(
+          ['R', 'T', 'f', 'asp', 'textured'].map((k) => [k, gl.getUniformLocation(program, k)]),
+        );
+        return (gpu = { canvas, gl, uniform });
+      }
+      function upload(gl, m) {
+        m.vao = gl.createVertexArray();
+        gl.bindVertexArray(m.vao);
+        [
+          [m.p, 3],
+          [m.n, 3],
+          [m.c, 3],
+          [m.u, 2],
+        ].forEach(([data, size], i) => {
+          gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+          gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
+          gl.enableVertexAttribArray(i);
+          gl.vertexAttribPointer(i, size, gl.FLOAT, false, 0, 0);
+        });
+        if (m.tex) {
+          m.texture = gl.createTexture();
+          gl.bindTexture(gl.TEXTURE_2D, m.texture);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, m.tex);
+          gl.generateMipmap(gl.TEXTURE_2D);
+        }
+      }
+      const FOCAL = 2.4,
+        views = new Map(); // views: node id -> camera, survives re-render
+      class Model3D extends HTMLElement {
+        connectedCallback() {
+          const n = byId(this.dataset.id);
+          if (this.canvas || !n?.file?.blob) return;
+          const only = this.dataset.only; // review card: show one unnamed point
+          this.innerHTML =
+            '<canvas></canvas>' +
+            (n.tags || [])
+              .filter((g) => g.p && (!only || g.id === only))
+              .map(
+                (g) =>
+                  `<button type="button" class="pt" ${only ? '' : `data-act="tag" data-id="${esc(g.id)}"`} data-p="${g.p.map(Number)}"><i></i><span class="q">${only ? '?' : esc(g.label)}</span></button>`,
+              )
+              .join('');
+          this.canvas = this.firstChild;
+          if (!views.has(n.id)) views.set(n.id, { yaw: 0.5, pitch: 0.35, d: 3, x: 0, y: 0 });
+          this.cam = views.get(n.id);
+          loadMesh(n.file.blob, n.file.name)
+            .then((m) => {
+              this.mesh = m;
+              this.draw();
+            })
+            .catch((e) => (this.textContent = '⚠ 3D: ' + e.message));
+          new ResizeObserver(() => this.draw()).observe(this);
+          this.controls(n);
+        }
+        matrix() {
+          // Rx(pitch) * Ry(yaw), row-major
+          const { yaw, pitch } = this.cam,
+            a = Math.cos(yaw),
+            b = Math.sin(yaw),
+            c = Math.cos(pitch),
+            s = Math.sin(pitch);
+          return [a, 0, b, s * b, c, -s * a, -c * b, s, c * a];
+        }
+        // view space -> model space (inverse rotation)
+        unrotate(v) {
+          const R = this.matrix();
+          return [0, 1, 2].map((k) => R[k] * v[0] + R[k + 3] * v[1] + R[k + 6] * v[2]);
+        }
+        draw() {
+          const w = this.clientWidth,
+            h = this.clientHeight;
+          if (!this.mesh || !w) return;
+          const { canvas, gl, uniform } = renderer(),
+            dpr = Math.min(2, devicePixelRatio || 1),
+            { x, y, d } = this.cam,
+            R = this.matrix(),
+            T = [x, y, -d],
+            asp = w / h;
+          canvas.width = this.canvas.width = w * dpr;
+          canvas.height = this.canvas.height = h * dpr;
+          gl.viewport(0, 0, canvas.width, canvas.height);
+          gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+          gl.uniformMatrix3fv(uniform.R, true, R);
+          gl.uniform3fv(uniform.T, T);
+          gl.uniform1f(uniform.f, FOCAL);
+          gl.uniform1f(uniform.asp, asp);
+          for (const m of this.mesh.parts) {
+            if (!m.vao) upload(gl, m);
+            gl.bindVertexArray(m.vao);
+            gl.uniform1i(uniform.textured, !!m.texture);
+            if (m.texture) gl.bindTexture(gl.TEXTURE_2D, m.texture);
+            gl.drawArrays(gl.TRIANGLES, 0, m.p.length / 3);
+          }
+          this.canvas.getContext('2d').drawImage(canvas, 0, 0);
+          const eye = this.unrotate(T.map((v) => -v));
+          for (const b of this.querySelectorAll('.pt')) {
+            const p = b.dataset.p.split(',').map(Number),
+              v = [0, 1, 2].map((k) => R[k * 3] * p[0] + R[k * 3 + 1] * p[1] + R[k * 3 + 2] * p[2] + T[k]);
+            b.style.left = ((v[0] * FOCAL) / asp / -v[2] + 1) * 50 + '%';
+            b.style.top = (1 - (v[1] * FOCAL) / -v[2]) * 50 + '%';
+            // hidden side test; skipped while dragging very heavy models
+            if (!this.busy || this.mesh.triangles < 100000)
+              b.classList.toggle(
+                'behind',
+                raycast(
+                  this.mesh,
+                  eye,
+                  p.map((q, k) => q - eye[k]),
+                ) < 0.995,
+              );
+          }
+        }
+        // the surface point under a screen position, or null
+        pick(e) {
+          const r = this.canvas.getBoundingClientRect(),
+            { x, y, d } = this.cam;
+          const dir = this.unrotate([
+              ((((e.clientX - r.left) / r.width) * 2 - 1) * r.width) / r.height / FOCAL,
+              (1 - ((e.clientY - r.top) / r.height) * 2) / FOCAL,
+              -1,
+            ]),
+            eye = this.unrotate([-x, -y, d]);
+          const t = this.mesh ? raycast(this.mesh, eye, dir) : Infinity;
+          return t < Infinity ? eye.map((q, k) => +(q + dir[k] * t).toFixed(5)) : null;
+        }
+        controls(n) {
+          const cv = this.canvas,
+            cam = this.cam,
+            pts = new Map();
+          let moved = 0;
+          const zoom = (k) => (cam.d = Math.min(20, Math.max(0.4, cam.d * k)));
+          cv.onpointerdown = (e) => {
+            e.stopPropagation();
+            e.preventDefault();
+            cv.setPointerCapture(e.pointerId);
+            if (!pts.size) moved = 0;
+            pts.set(e.pointerId, [e.clientX, e.clientY]);
+          };
+          cv.onpointermove = (e) => {
+            const old = pts.get(e.pointerId);
+            if (!old) return;
+            const now = [e.clientX, e.clientY],
+              dx = now[0] - old[0],
+              dy = now[1] - old[1],
+              unit = (2 * cam.d) / (FOCAL * cv.getBoundingClientRect().height);
+            moved += Math.abs(dx) + Math.abs(dy);
+            if (moved < 5) return pts.set(e.pointerId, now);
+            this.busy = true;
+            if (pts.size > 1) {
+              // pinch to zoom, move both fingers to pan
+              const o = [...pts].find(([id]) => id !== e.pointerId)[1],
+                gap = (a) => Math.hypot(a[0] - o[0], a[1] - o[1]) || 1;
+              zoom(gap(old) / gap(now));
+              cam.x += (dx * unit) / 2;
+              cam.y -= (dy * unit) / 2;
+            } else if (e.shiftKey || e.buttons & 2) {
+              cam.x += dx * unit;
+              cam.y -= dy * unit;
+            } else {
+              cam.yaw += dx * 0.01;
+              cam.pitch = Math.min(1.57, Math.max(-1.57, cam.pitch + dy * 0.01));
+            }
+            pts.set(e.pointerId, now);
+            this.draw();
+          };
+          cv.onpointerup = cv.onpointercancel = (e) => {
+            pts.delete(e.pointerId);
+            if (pts.size) return;
+            this.busy = false;
+            this.draw();
+            if (e.type !== 'pointerup' || moved >= 5 || ui.read || ui.tagging !== n.id) return;
+            const p = this.pick(e);
+            if (p) tagForm(n, { id: uid(), p, label: String((n.tags || []).length + 1), refs: [] });
+          };
+          cv.onwheel = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            zoom(Math.exp(e.deltaY * 0.0015));
+            this.draw();
+          };
+          cv.ondblclick = () => {
+            Object.assign(cam, { yaw: 0.5, pitch: 0.35, d: 3, x: 0, y: 0 });
+            this.draw();
+          };
+          cv.oncontextmenu = (e) => e.preventDefault();
+        }
+      }
+      customElements.define('model-3d', Model3D);
+      function model3d(n) {
+        const on = ui.tagging === n.id;
+        return (
+          `<model-3d data-id="${esc(n.id)}" class="${on ? 'draw' : ''}"></model-3d>` +
+          btn('tagging', '🏷 📍', n.id, on ? 'on ed' : 'ed')
+        );
+      }
+      function media(n) {
+        const f = n.file;
+        if (!f) return '';
+        if (!f.blob) return `<p>⚠ 📎 ${esc(f.name)}</p>`;
+        if (is3d(f))
+          return (
+            model3d(n) +
+            `<p><a href="${url(f)}" download="${esc(f.name)}" style="color:var(--gl)">⬇ ${esc(f.name)}</a></p>`
+          );
+        const src = url(f),
+          tag = { image: 'img', video: 'video', audio: 'audio' }[kindOf(f)];
+        return (
+          (tag === 'img' ? picture(n, src) : tag ? timeline(n, src, tag) : '') +
+          `<p><a href="${src}" download="${esc(f.name)}" style="color:var(--gl)">⬇ ${esc(f.name)}</a></p>`
+        );
+      }
+      /* ----- text tags ----- */
+      // A text tag is {id, label, refs, text, nth}: the phrase plus which occurrence of it.
+      // Storing the phrase instead of offsets keeps the tag in place when other text is edited.
+      const lf = (s) => (s || '').replace(/\r\n?/g, '\n');
+      function position(body, text, nth) {
+        let i = -1;
+        for (let k = 0; k <= nth; k++) if ((i = body.indexOf(text, i + 1)) < 0) return body.indexOf(text);
+        return i;
+      }
+      // Escaped body with mark(tag) in place of each tagged phrase; overlapping or missing ones go to lost
+      function taggedText(n, mark, lost = []) {
+        const body = lf(n.body);
+        let out = '',
+          end = 0;
+        (n.tags || [])
+          .filter((g) => g.text)
+          .map((g) => ({ g, i: position(body, g.text, g.nth || 0) }))
+          .sort((a, b) => a.i - b.i)
+          .forEach(({ g, i }) => {
+            if (i < end) return lost.push(g);
+            out += esc(body.slice(end, i)) + mark(g);
+            end = i + g.text.length;
+          });
+        return out + esc(body.slice(end));
+      }
+      function textBody(n) {
+        if (n.type !== 'text') return `<p class="q">${esc(n.body)}</p>`;
+        const lost = [];
+        const html = taggedText(
+          n,
+          (g) => `<mark tabindex="0" data-act="tag" data-id="${esc(g.id)}">${esc(g.text)}</mark>`,
+          lost,
+        );
+        return (
+          `<p class="q" data-text="${esc(n.id)}">${html}</p>` +
+          lost.map((g) => btn('tag', '🏷 ' + esc(g.label), g.id)).join('') +
+          (n.body ? btn('tagText', '🏷 Aa', n.id, 'ed') : '')
+        );
+      }
+      // The selection inside a node's text, as {id, text, nth}
+      let picked = null;
+      function readSelection(id) {
+        const sel = getSelection();
+        if (!sel.rangeCount || sel.isCollapsed) return null;
+        const range = sel.getRangeAt(0),
+          box = range.commonAncestorContainer;
+        const el = (box.nodeType === 1 ? box : box.parentElement).closest('[data-text]');
+        if (!el || el.dataset.text !== id) return null;
+        const before = document.createRange();
+        before.selectNodeContents(el);
+        before.setEnd(range.startContainer, range.startOffset);
+        const raw = range.toString(),
+          text = raw.trim(),
+          offset = before.toString().length + raw.indexOf(text),
+          body = el.textContent;
+        if (!text) return null;
+        let nth = 0;
+        for (let i = body.indexOf(text); i >= 0 && i < offset; i = body.indexOf(text, i + 1)) nth++;
+        return { id, text, nth };
+      }
+      // read the selection before the button press can clear it (touch devices)
+      document.addEventListener('pointerdown', (e) => {
+        const b = e.target.closest('[data-act=tagText]');
+        if (b) picked = readSelection(b.dataset.id);
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && e.target.matches('mark[data-act]')) e.target.click();
+      });
+      function content(n) {
+        if (n.type === 'lesson')
+          return (
+            `<ol class="ed">${(n.steps || []).map((x) => `<li>${esc(stepText(x))}</li>`).join('')}</ol>` +
+            lessonBtn(n)
+          );
+        if (n.type === 'prog') return programView(n);
+        if (n.type === 'code') {
+          const r = results.get(n.p) || { out: new Map() },
+            src =
+              n.kind === 'print'
+                ? `print(${n.body})`
+                : n.kind === 'def'
+                  ? `def ${n.body}`
+                  : n.kind === 'return'
+                    ? `return ${n.body}`
+                    : n.body;
+          return (
+            `<pre class="q" dir="ltr">${esc(src)}</pre>` +
+            (r.out.has(n.id) ? `<output>${esc(r.out.get(n.id).join('\n'))}</output>` : '') +
+            (r.fault && r.fault.block === n.id ? `<p>${esc(r.fault.msg)}</p>` : '')
+          );
+        }
+        if (n.type === 'calc') return `<p><b>${esc(n.op || '+')} = ${esc(result(n))}</b></p>`;
+        if (n.type !== 'table') return textBody(n) + media(n);
+        const rows = n.body
+            .split('\n')
+            .filter(Boolean)
+            .map((r) => r.split(',')),
+          max = Math.max(1, ...rows.map((r) => Math.abs(r[1]) || 0));
+        return (
+          '<table class="q" width="100%">' +
+          rows
+            .map(
+              (r) =>
+                `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}<td width="50%"><div class="bar" style="width:${((Math.abs(r[1]) || 0) / max) * 100}%"></div></td></tr>`,
+            )
+            .join('') +
+          '</table>'
+        );
+      }
+      // HTML for one node card
+      function card(n, dx = 0, dy = 0) {
+        if (n.type === 'lesson' && ui.read)
+          return `<div class="lz" data-node="${esc(n.id)}" style="left:${n.x - dx}px;top:${n.y - dy}px" dir="auto">${lessonBtn(n)}</div>`;
+        const auto = {
+          text: '#7c9cff',
+          num: '#1fc9a8',
+          calc: '#ffcf5c',
+          table: '#c99cff',
+          code: '#ff8a65',
+          prog: '#4fc3f7',
+          lesson: '#ff7ab6',
+        }[n.type];
+        const refs =
+          db.links
+            .filter((l) => l.a === n.id || l.b === n.id)
+            .map((l) => {
+              const o = byId(l.a === n.id ? l.b : l.a);
+              return o.p !== n.p ? btn('go', '↗ ' + esc(o.title), o.id) : '';
+            })
+            .join('') +
+          allTags()
+            .filter(([, g]) => g.refs.includes(n.id))
+            .map(([o, g]) => btn('go', `↩ <span class="q">${esc(g.label)} ${esc(o.title)}</span>`, o.id))
+            .join('');
+        const fault = (results.get(n.p) || {}).fault,
+          cls =
+            (fault && fault.block === n.id ? ' err' : '') + (isProg(n) && ui.open.has(n.id) ? ' wide' : '');
+        return `<article class="node${cls}" data-node="${esc(n.id)}" style="--c:${esc(n.color || auto)};--w:${+n.w || 220}px;left:${n.x - dx}px;top:${n.y - dy}px" dir="auto">
+  <h3 class="q">${isBlock(n) ? (BLOCKS[n.kind] || {}).icon + ' ' : isProg(n) ? '🐍 ' : n.type === 'lesson' ? '🎯 ' : ''}${esc(n.title)}</h3>${content(n)}${refs}
+  <div>${btn('copy', '📋', n.id)}${btn('open', '⤵ ' + db.nodes.filter((c) => c.p === n.id).length, n.id)}${btn('linkFrom', '🔗', n.id, ui.from === n.id ? 'on' : 'ed')}${btn('editNode', '✏️', n.id, 'ed')}${btn('delNode', '🗑', n.id, 'ed')}</div></article>`;
+      }
+      function linkRow(l) {
+        const off = ui.hidden.has(l.id);
+        return `<div data-l="${esc(l.a + ' ' + l.b)}">${btn('eye', off ? '🙈' : '👁', l.id)} ${esc(byId(l.a).title)} ${arrow(l.dir)} <b class="q">${off ? '…' : esc(l.label) + (l.cond ? ` [${esc(l.cond)}]` : '')}</b> ${esc(byId(l.b).title)} ${btn('editLink', '✏️', l.id, 'ed')}${btn('delLink', '🗑', l.id, 'ed')}</div>`;
+      }
+      // Rebuild the whole UI from db and ui
+      function renderBar() {
+        if (inProg()) {
+          $('#bar').innerHTML =
+            btn('up', '⬆ ' + esc(byId(ui.canvas).title), '', 'on') +
+            btn('mode', t(ui.read ? 'read' : 'edit')) +
+            Object.keys(BLOCKS)
+              .map((k) => btn('addBlock', BLOCKS[k].icon + ' ' + k, k, 'ed'))
+              .join('') +
+            btn('saveCode', '⬇ .py') +
+            filterBtn() +
+            btn('undo', '↶ ' + undoStack.length, '', 'ed');
+          return;
+        }
+        const b = (a, k, on) => btn(a, t(k), '', on ? 'on' : '');
+        $('#bar').innerHTML =
+          b('mode', ui.read ? 'read' : 'edit', ui.read) +
+          b('view', ui.linear ? 'linear' : 'canvas') +
+          btn('addNode', '➕ ' + t('node'), '', 'ed') +
+          btn('addLesson', '🎯 ' + t('lesson'), '', 'ed') +
+          btn('undo', '↶ ' + undoStack.length, '', 'ed') +
+          b('quiz', 'test', ui.test) +
+          btn('study', '🎓') +
+          filterBtn() +
+          btn('program', '💻', '', 'ed') +
+          `<input id="q" type="search" placeholder="${t('search')}" list="hits"><datalist id="hits">${db.nodes.map((n) => `<option value="${esc(n.title)}">`).join('')}</datalist>` +
+          btn('menu', '☰', '', 'menu') +
+          '<span class="more">' +
+          b('exportZip', 'export') +
+          btn('importZip', t('import'), '', 'ed') +
+          btn('anki', 'Anki') +
+          b('check', 'check') +
+          btn('reset', t('reset'), '', 'ed') +
+          btn('theme', '🎨') +
+          (PANE ? '' : btn('win', '⧉')) +
+          `<select id="lang">${Object.keys(LANGS)
+            .map((k) => `<option ${k === ui.lang ? 'selected' : ''}>${k}</option>`)
+            .join('')}</select></span>` +
+          (ui.canvas ? btn('up', '⬆ ' + esc(byId(ui.canvas).title)) : '');
+      }
+      // SVG arrows are computed from real card positions, so draw after cards are in the DOM
+      function drawLinks(board) {
+        const box = (id) => {
+          const e = board.querySelector(`:scope>[data-node="${CSS.escape(id)}"]`);
+          return (
+            e && {
+              x: e.offsetLeft + e.offsetWidth / 2,
+              y: e.offsetTop + e.offsetHeight / 2,
+              w: e.offsetWidth / 2,
+              h: e.offsetHeight / 2,
+            }
+          );
+        };
+        const clip = (a, b) => {
+          const dx = b.x - a.x,
+            dy = b.y - a.y,
+            k = Math.min(a.w / Math.abs(dx || 1), a.h / Math.abs(dy || 1), 1);
+          return [a.x + dx * k, a.y + dy * k];
+        };
+        board.querySelector(':scope>svg').innerHTML =
+          '<defs><marker id="m" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker></defs>' +
+          db.links
+            .filter(
+              (l) => linkShown(l) && !ui.hidden.has(l.id) && fx.get(l.a) !== 'hide' && fx.get(l.b) !== 'hide',
+            )
+            .map((l) => {
+              const a = box(l.a),
+                b = box(l.b);
+              if (!a || !b) return '';
+              const [x1, y1] = clip(a, b),
+                [x2, y2] = clip(b, a);
+              return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" ${l.dir !== '>' ? 'marker-start="url(#m)"' : ''} ${l.dir !== '<' ? 'marker-end="url(#m)"' : ''}/><text class="q" data-act="editLink" data-id="${esc(l.id)}" x="${(x1 + x2) / 2}" y="${(y1 + y2) / 2}">${esc(l.label)}${l.cond ? ` [${esc(l.cond)}]` : ''}</text>`;
+            })
+            .join('');
+      }
+      function drawAll() {
+        document.querySelectorAll('#board .mini').forEach((m) => {
+          const cards = [...m.querySelectorAll(':scope>.node')];
+          m.style.width = Math.max(...cards.map((c) => c.offsetLeft + c.offsetWidth)) + 10 + 'px';
+          m.style.height = Math.max(...cards.map((c) => c.offsetTop + c.offsetHeight)) + 10 + 'px';
+          drawLinks(m);
+        });
+        drawLinks($('#board'));
+      }
+      let renders = 0;
+      function render() {
+        renders++;
+        const root = document.documentElement,
+          { bg, ac } = ui.theme,
+          light = parseInt(bg.slice(3, 5), 16) > 140;
+        root.lang = ui.lang;
+        root.dir = ui.lang === 'ar' ? 'rtl' : 'ltr';
+        Object.entries({
+          bg,
+          ac,
+          tx: light ? '#101426' : '#e8ecff',
+          p: light ? '#ffffff' : '#111a33',
+        }).forEach(([k, v]) => root.style.setProperty('--' + k, v));
+        document.body.className = (ui.read ? 'read ' : '') + (ui.test ? 'test' : '');
+        results = new Map(db.nodes.filter(isProg).map((n) => [n.id, runProgram(n.id)]));
+        /* drop words that no longer name any link (after reset, delete or import) */
+        ui.words = ui.words.filter((w) => db.links.some((l) => word(l) === w));
+        renderBar();
+        const players = () => [...document.querySelectorAll('#main .clip [src]')],
+          owner = (v) => v.closest('[data-node]').dataset.node;
+        const times = new Map(players().map((v) => [owner(v), v.currentTime]));
+        if (ui.linear)
+          $('#main').innerHTML =
+            '<div class="list"><nav>' +
+            db.nodes.map((n) => btn('go', esc(n.title), n.id, 'q')).join(' ') +
+            '</nav>' +
+            db.nodes.map((n) => card(n)).join('') +
+            db.links.filter(linkShown).map(linkRow).join('') +
+            '</div>';
+        else {
+          $('#main').innerHTML =
+            '<div id="space"><div id="board"><svg></svg>' +
+            here()
+              .map((n) => card(n))
+              .join('') +
+            '</div></div>';
+        }
+        $('#zoom').innerHTML = ui.linear
+          ? ''
+          : btn('zoomOut', '−') +
+            btn('zoomReset', '') +
+            btn('zoomIn', '+') +
+            btn('fit', '⤢') +
+            btn('arrange', '▦', '', 'ed');
+        $('#main').classList.toggle('inf', !ui.linear);
+        $('#map').hidden = ui.linear;
+        if (!ui.linear) {
+          $('#main').scrollTo(0, 0);
+          applyZoom();
+          drawAll();
+        }
+        const panel = $('#panel');
+        panel.hidden = !inProg();
+        if (inProg()) panel.textContent = generate(ui.canvas);
+        players().forEach((v) => {
+          if (times.get(owner(v))) v.currentTime = times.get(owner(v));
+        });
+        applyFx();
+      }
+
+      /* ===== canvas: size, zoom, fit, auto layout ===== */
+      const here = () => db.nodes.filter((n) => n.p === ui.canvas);
+      const cardOf = (n) => $(`#board [data-node="${CSS.escape(n.id)}"]`);
+      /* camera: each canvas keeps its own offset; there are no edges and coordinates may be negative */
+      // Camera: one offset per canvas, zoom is shared
+      const cams = new Map();
+      function cam() {
+        let c = cams.get(ui.canvas);
+        if (!c) {
+          const n = here(),
+            z = ui.zoom;
+          c = n.length
+            ? { x: 40 - Math.min(...n.map((o) => +o.x)) * z, y: 40 - Math.min(...n.map((o) => +o.y)) * z }
+            : { x: 0, y: 0 };
+          cams.set(ui.canvas, c);
+        }
+        return c;
+      }
+      function applyZoom() {
+        const z = ui.zoom,
+          c = cam();
+        $('#board').style.transform = `translate(${c.x}px,${c.y}px) scale(${z})`;
+        let g = 24 * z;
+        while (g < 16) g *= 4;
+        while (g > 96) g /= 4;
+        Object.assign($('#main').style, {
+          backgroundSize: `${g}px ${g}px`,
+          backgroundPosition: `${c.x}px ${c.y}px`,
+        });
+        $('[data-act=zoomReset]').textContent = Math.round(z * 100) + '%';
+        drawMap();
+      }
+      /* minimap: cards as blocks, the visible area as a gold frame */
+      function drawMap() {
+        const m = $('#main'),
+          z = ui.zoom,
+          c = cam(),
+          view = { x: -c.x / z, y: -c.y / z, w: m.clientWidth / z, h: m.clientHeight / z };
+        const boxes = [...document.querySelectorAll('#board>[data-node]')].map((e) => ({
+          x: e.offsetLeft,
+          y: e.offsetTop,
+          w: e.offsetWidth,
+          h: e.offsetHeight,
+          c: e.style.getPropertyValue('--c') || 'var(--gl)',
+        }));
+        const all = [...boxes, view],
+          x = Math.min(...all.map((b) => b.x)),
+          y = Math.min(...all.map((b) => b.y));
+        const w = Math.max(...all.map((b) => b.x + b.w)) - x,
+          h = Math.max(...all.map((b) => b.y + b.h)) - y;
+        const rect = (b, css) =>
+          `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" style="${esc(css)}" vector-effect="non-scaling-stroke"/>`;
+        $('#map').innerHTML =
+          `<svg viewBox="${x} ${y} ${w} ${h}">${boxes.map((b) => rect(b, `fill:${b.c};stroke:${b.c}`)).join('')}${rect(view, 'fill:none;stroke:var(--gl);stroke-width:2')}</svg>${Math.round(view.x + view.w / 2)}, ${Math.round(view.y + view.h / 2)}`;
+      }
+      /* put a world point in the middle of the screen */
+      function centerOn(x, y) {
+        const m = $('#main'),
+          c = cam();
+        c.x = m.clientWidth / 2 - x * ui.zoom;
+        c.y = m.clientHeight / 2 - y * ui.zoom;
+        applyZoom();
+      }
+      /* (cx,cy) is the viewport point that stays in place */
+      function setZoom(z, cx = $('#main').clientWidth / 2, cy = $('#main').clientHeight / 2) {
+        if (ui.linear) return;
+        const c = cam(),
+          old = ui.zoom;
+        ui.zoom = Math.min(10, Math.max(0.01, z));
+        c.x = cx - ((cx - c.x) * ui.zoom) / old;
+        c.y = cy - ((cy - c.y) * ui.zoom) / old;
+        applyZoom();
+      }
+      function fit() {
+        const boxes = here().map(cardOf);
+        if (!boxes.length) return;
+        const x = Math.min(...boxes.map((e) => e.offsetLeft)),
+          y = Math.min(...boxes.map((e) => e.offsetTop));
+        const w = Math.max(...boxes.map((e) => e.offsetLeft + e.offsetWidth)) - x,
+          h = Math.max(...boxes.map((e) => e.offsetTop + e.offsetHeight)) - y,
+          m = $('#main');
+        setZoom(Math.min(1, m.clientWidth / (w + 40), m.clientHeight / (h + 80)));
+        centerOn(x + w / 2, y + h / 2);
+      }
+      /* columns follow link direction (mirrored for right-to-left); loops are capped */
+      // Auto layout: column = node depth along link direction
+      function arrange() {
+        const nodes = here(),
+          level = new Map(nodes.map((n) => [n.id, 0]));
+        nodes.forEach(() =>
+          db.links
+            .filter((l) => l.dir !== '=')
+            .forEach((l) => {
+              const [a, b] = ends(l);
+              if (
+                level.has(a) &&
+                level.has(b) &&
+                level.get(a) + 1 < nodes.length &&
+                level.get(b) <= level.get(a)
+              )
+                level.set(b, level.get(a) + 1);
+            }),
+        );
+        const cols = [...new Set(level.values())].sort((a, b) => a - b),
+          width = Math.max(220, ...nodes.map((n) => +n.w || 220)) + 90;
+        if (ui.lang === 'ar' && !inProg()) cols.reverse();
+        const heights = new Map(nodes.map((n) => [n.id, cardOf(n).offsetHeight]));
+        commit(() =>
+          cols.forEach((lv, i) => {
+            let y = 30;
+            nodes
+              .filter((n) => level.get(n.id) === lv)
+              .forEach((n) => {
+                n.x = 30 + i * width;
+                n.y = y;
+                y += heights.get(n.id) + 30;
+              });
+          }),
+        );
+        fit();
+      }
+
+      function newSpot() {
+        const m = $('#main'),
+          c = cam(),
+          z = ui.zoom;
+        return freeSpot(
+          ui.canvas,
+          Math.round((30 - c.x) / z),
+          Math.round((30 - c.y) / z),
+          Math.min(8, Math.max(1, Math.floor(m.clientWidth / z / 250))),
+        );
+      }
+
+      /* ===== 5. dialog forms ===== */
+      // Generic dialog. A field is [name, label, value, type, options]; done runs only on OK
+      function form(fields, done) {
+        const d = $('#dlg');
+        d.innerHTML =
+          '<form method="dialog">' +
+          fields
+            .map(
+              ([k, label, val, type, opts]) =>
+                `<${type === 'checks' ? 'fieldset' : 'label'}>${label} ` +
+                (type === 'checks'
+                  ? `<div class="checks">${opts.map(([v, s, on]) => `<label><input type="checkbox" name="${k}" value="${esc(v)}" ${on ? 'checked' : ''}> ${esc(s)}</label>`).join('')}</div>`
+                  : type === 'area'
+                    ? `<textarea name="${k}" rows="5">${esc(val)}</textarea>`
+                    : type === 'select'
+                      ? `<select name="${k}">${opts.map(([v, s]) => `<option value="${esc(v)}" ${v === val ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>`
+                      : `<input name="${k}" type="${type || 'text'}" value="${esc(val)}" ${k === 'label' ? 'list="kw"' : ''}>`) +
+                `</${type === 'checks' ? 'fieldset' : 'label'}>`,
+            )
+            .join('') +
+          '<button value="ok">✓</button> <button value="no" formnovalidate>✕</button></form>';
+        d.returnValue = '';
+        d.onclose = () =>
+          d.returnValue === 'ok' && done(Object.fromEntries(new FormData(d.firstChild)), d.firstChild);
+        if (!d.open) d.showModal();
+      }
+      function nodeForm(n) {
+        const inside = (c, id) => c && (c === id || inside(byId(c).p, id));
+        form(
+          [
+            [
+              'type',
+              '◧',
+              n.type,
+              'select',
+              [
+                ['text', '📝 / 📎'],
+                ['num', '🔢'],
+                ['calc', '🧮'],
+                ['table', '📊 a,1'],
+              ],
+            ],
+            ['title', t('title'), n.title],
+            ['body', t('body'), n.body, 'area'],
+            ['op', '🧮', n.op || '+', 'select', [...'+-*/'].map((o) => [o, o])],
+            ['upload', '📎', '', 'file'],
+            ['color', '🎨', n.color || '#7c9cff', 'color'],
+            ['auto', 'Auto', 1, 'checkbox'],
+            ['w', '↔ px', n.w || 220, 'number'],
+            [
+              'p',
+              '⤵',
+              n.p,
+              'select',
+              [['', '⌂'], ...db.nodes.filter((c) => !inside(c.id, n.id)).map((c) => [c.id, c.title])],
+            ],
+          ],
+          (v, el) => {
+            const file = el.upload.files[0],
+              auto = el.auto.checked || (!n.color && v.color === '#7c9cff');
+            commit(() => {
+              Object.assign(n, {
+                type: v.type,
+                title: v.title,
+                body: v.body,
+                op: v.op,
+                w: +v.w,
+                p: v.p,
+                color: auto ? '' : v.color,
+              });
+              if (file) {
+                n.file = { name: file.name, type: file.type || mime(file.name), key: uid(), blob: file };
+                n.tags = n.tags?.filter((g) => g.text);
+              }
+              if (!byId(n.id)) db.nodes.push(n);
+            });
+          },
+        );
+      }
+      const linkForm = (l) =>
+        form(
+          [
+            [
+              'dir',
+              '⇄',
+              l.dir,
+              'select',
+              [
+                ['>', 'A → B'],
+                ['<', 'A ← B'],
+                ['=', 'A ↔ B'],
+              ],
+            ],
+            ['label', t('link'), l.label],
+            ['cond', t('cond'), l.cond],
+          ],
+          (v) =>
+            commit(() => {
+              Object.assign(l, v);
+              if (!db.links.includes(l)) db.links.push(l);
+            }),
+        );
+
+      function tagForm(n, g) {
+        form(
+          [
+            ['label', '🏷', g.label],
+            [
+              'refs',
+              '↗',
+              '',
+              'checks',
+              db.nodes
+                .filter((o) => o.id !== n.id)
+                .map((o) => [o.id, o.title || o.type, g.refs.includes(o.id)]),
+            ],
+            ['newTitle', '➕ ' + t('title'), ''],
+            ['newBody', t('body'), '', 'area'],
+          ],
+          (v, el) =>
+            commit(() => {
+              const refs = new FormData(el).getAll('refs');
+              if (v.newTitle.trim() || v.newBody.trim()) {
+                const note = {
+                  id: uid(),
+                  p: n.p,
+                  type: 'text',
+                  title: v.newTitle.trim() || v.label,
+                  body: v.newBody,
+                  ...freeSpot(n.p, +n.x + (+n.w || 220) + 60, +n.y, 1),
+                };
+                db.nodes.push(note);
+                refs.push(note.id);
+              }
+              Object.assign(g, { label: v.label.trim() || '?', refs });
+              n.tags = n.tags || [];
+              if (!n.tags.includes(g)) n.tags.push(g);
+            }),
+        );
+      }
+      function viewTag(n, g) {
+        const d = $('#dlg');
+        d.onclose = null;
+        d.innerHTML =
+          `<form method="dialog"><h2 class="q">${esc(g.label)}</h2>` +
+          g.refs
+            .map(byId)
+            .filter(Boolean)
+            .map(
+              (r) =>
+                `<section><h3 class="q">${esc(r.title)}</h3>${content(r)}${btn('go', '↗', r.id)}</section>`,
+            )
+            .join('<hr>') +
+          `<p>${btn('editTag', '✏️', g.id, 'ed')} ${btn('delTag', '🗑', g.id, 'ed')} <button>✕</button></p></form>`;
+        if (!d.open) d.showModal();
+      }
+
+      /* ===== study session: nodes, links and tags as self-graded cards ===== */
+      let run = null;
+      // Review cards built from nodes, links and tags: {key, q(), a()}
+      function deck() {
+        const titles = (g) =>
+          g.refs
+            .map(byId)
+            .filter(Boolean)
+            .map((r) => esc(r.title))
+            .join('، ');
+        const where = (n, g) => {
+          // cloze card: blank out the tagged phrase
+          if (g.p) return `<model-3d data-id="${esc(n.id)}" data-only="${esc(g.id)}"></model-3d>`;
+          if (g.text)
+            return `<p style="white-space:pre-wrap">${taggedText(n, (x) => (x === g ? '<mark>…</mark>' : esc(x.text)))}</p>`;
+          const src = n.file.blob ? url(n.file) : '';
+          if ('at' in g) {
+            const k = kindOf(n.file) === 'audio' ? 'audio' : 'video';
+            return `<${k} src="${src}" controls data-at="${+g.at}"></${k}>`;
+          }
+          return `<div class="pic"><img src="${src}" alt=""><div class="tag ${g.w ? '' : 'pin'}" style="${place(g)}">${g.w ? '' : '<span>?</span>'}</div></div>`;
+        };
+        return [
+          ...db.nodes
+            .filter((n) => n.title && (n.body || n.file || n.type === 'calc'))
+            .map((n) => ({ key: 'n' + n.id, q: () => `<h3>${esc(n.title)}</h3>`, a: () => content(n) })),
+          ...db.links
+            .filter((l) => byId(l.a).title && byId(l.b).title)
+            .map((l) => ({
+              key: 'l' + l.id,
+              q: () =>
+                `<h3>${esc(byId(l.a).title)} ${arrow(l.dir)} ${esc(l.label)}${l.cond ? ` [${esc(l.cond)}]` : ''} ❓</h3>`,
+              a: () => `<p>${esc(byId(l.b).title)}</p>`,
+            })),
+          ...allTags().map(([n, g]) => ({
+            key: 't' + g.id,
+            q: () => `<h3>${esc(n.title)} ❓</h3>` + where(n, g),
+            a: () => `<p><b>${esc(g.label)}</b> ${titles(g)}</p>`,
+          })),
+        ];
+      }
+      function study(onlyMissed) {
+        const cards = deck().filter((c) => !onlyMissed || ui.missed.includes(c.key));
+        if (!cards.length) return;
+        run = { cards: cards.sort(() => Math.random() - 0.5), i: 0, right: 0, shown: false };
+        showCard();
+      }
+      function showCard() {
+        const d = $('#dlg'),
+          c = run.cards[run.i],
+          wrong = deck().filter((x) => ui.missed.includes(x.key)).length;
+        const review = wrong ? btn('review', '🔁 ' + wrong) : '';
+        d.onclose = null;
+        d.innerHTML =
+          '<form method="dialog" class="study">' +
+          (c
+            ? `<p>${run.i + 1}/${run.cards.length} ${review}</p>${c.q()}` +
+              (run.shown
+                ? c.a() + `<p>${btn('grade', '✓', 1)} ${btn('grade', '✗', 0)}</p>`
+                : `<p>${btn('reveal', '👁')}</p>`)
+            : `<h2>✓ ${run.right}/${run.cards.length}</h2>${review}`) +
+          ' <button>✕</button></form>';
+        d.querySelectorAll('[data-at]').forEach((v) => (v.currentTime = +v.dataset.at));
+        if (!d.open) d.showModal();
+      }
+
+      /* ===== lessons: a "lesson" node runs view-only steps; nothing here changes the saved data ===== */
+      // Lessons apply temporary view effects, never data changes. token cancels the running one
+      const VERBS = { show: 'vShow', hide: 'vHide', cover: 'vCover', play: 'vPlay', wait: 'vWait' };
+      const fx = new Map();
+      let running = null,
+        token = 0,
+        stopMedia = () => {};
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const lessonBtn = (n) =>
+        btn('runLesson', '🎯 ' + esc(n.title), n.id) + ' ' + btn('resetLesson', '↺', n.id);
+      const playable = (n) => !!n?.file?.blob && ['audio', 'video'].includes(kindOf(n.file));
+      const noPlay = () =>
+        alert(
+          ui.lang === 'ar'
+            ? '⚠ لا يوجد صوت لتشغيله: افتح الدرس واختر ملفا أو وسما يسبق نهاية المقطع'
+            : '⚠ Nothing to play: edit the lesson and pick a file, or a tag before the end',
+        );
+      function targets(verb) {
+        if (verb === 'wait') return [];
+        const tags = allTags()
+          .filter(([, g]) => (verb === 'play' ? 'at' in g : verb === 'cover' ? g.w || g.text || g.p : true))
+          .map(([o, g]) => [g.id, `🏷 ${o.title} › ${g.label}${'at' in g ? ' (' + clock(+g.at) + ')' : ''}`]);
+        if (verb === 'play')
+          return [...tags, ...db.nodes.filter(playable).map((o) => [o.id, '🔊 ' + (o.title || o.file.name)])];
+        return verb === 'cover'
+          ? tags
+          : [...db.nodes.filter((o) => o.type !== 'lesson').map((o) => [o.id, o.title || o.type]), ...tags];
+      }
+      const stepText = (s) => {
+        const hit = targets(s.do).find(([k]) => k === s.ref);
+        return (
+          t(VERBS[s.do]) + (hit ? ' ' + hit[1] : s.do === 'wait' ? '' : ' ⚠') + (s.sec ? ' ⏱' + s.sec : '')
+        );
+      };
+      function applyFx() {
+        const off = (id) => fx.get(id) === 'hide';
+        document
+          .querySelectorAll('#main [data-node],#main [data-act=go]')
+          .forEach((e) => e.classList.toggle('gone', off(e.dataset.node || e.dataset.id)));
+        document.querySelectorAll('#main [data-act=tag]').forEach((e) => {
+          const v = fx.get(e.dataset.id);
+          e.classList.toggle('gone', v === 'hide');
+          e.classList.toggle('covered', v === 'cover');
+          e.classList.toggle('lit', v === 'show');
+        });
+        document
+          .querySelectorAll('#main [data-l]')
+          .forEach((e) => e.classList.toggle('gone', e.dataset.l.split(' ').some(off)));
+        document.querySelectorAll('[data-act=runLesson]').forEach((e) => {
+          const n = byId(e.dataset.id);
+          if (n) e.textContent = (running === n.id ? '■ ' : '🎯 ') + n.title;
+        });
+        if (!ui.linear && $('#board')) drawAll();
+      }
+      function stopLesson() {
+        token++;
+        running = null;
+        stopMedia();
+        stopMedia = () => {};
+      }
+      /* a detached player, so only the tagged segment is heard and the reader gets no seek bar */
+      // Detached player for the clip between two tags, with no seek bar
+      function segment(step) {
+        const hit = findTag(step.ref),
+          n = hit ? hit[0] : byId(step.ref),
+          at = hit ? +hit[1].at : 0;
+        if (!playable(n)) return noPlay;
+        const later = (hit ? n.tags : []).map((x) => +x.at).filter((x) => x > at);
+        const end = +step.sec > 0 ? at + +step.sec : Math.min(Infinity, ...later);
+        const v = document.createElement(kindOf(n.file) === 'audio' ? 'audio' : 'video');
+        v.src = url(n.file);
+        v.className = 'seg';
+        v.playsInline = true;
+        v.load();
+        return () =>
+          new Promise((done) => {
+            let timer;
+            stopMedia = () => {
+              clearInterval(timer);
+              v.onloadedmetadata = null;
+              v.pause();
+              v.remove();
+              done();
+            };
+            const start = () => {
+              if (v.duration - at < 0.05) {
+                stopMedia();
+                return noPlay();
+              }
+              v.currentTime = at;
+              v.play().catch((e) => {
+                stopMedia();
+                alert('⚠ ' + e.message);
+              });
+              timer = setInterval(() => {
+                if (v.ended || v.currentTime >= end) stopMedia();
+              }, 30);
+            };
+            document.body.append(v);
+            v.onerror = () => stopMedia();
+            v.readyState ? start() : (v.onloadedmetadata = start);
+          });
+      }
+      async function runLesson(id) {
+        const same = running === id;
+        stopLesson();
+        if (same) return applyFx();
+        fx.clear();
+        running = id;
+        const mine = token,
+          steps = byId(id).steps || [],
+          players = steps.map((x) => (x.do === 'play' ? segment(x) : null));
+        applyFx();
+        for (let i = 0; i < steps.length; i++) {
+          const x = steps[i];
+          if (x.do === 'wait') await sleep((+x.sec || 1) * 1000);
+          else if (x.do === 'play') {
+            if (players[i]) await players[i]();
+          } else {
+            fx.set(x.ref, x.do);
+            applyFx();
+          }
+          if (mine !== token) return;
+        }
+        running = null;
+        applyFx();
+      }
+      function lessonForm(n) {
+        const d = $('#dlg'),
+          steps = (n.steps || []).map((x) => ({ ...x }));
+        let title = n.title;
+        const opts = (list, cur) =>
+          list
+            .map(
+              ([k, label]) =>
+                `<option value="${esc(k)}" ${k === cur ? 'selected' : ''}>${esc(label)}</option>`,
+            )
+            .join('');
+        const draw = () => {
+          d.innerHTML =
+            `<form method="dialog"><label>${t('title')} <input name="title" value="${esc(title)}"></label>` +
+            steps
+              .map((x, i) => {
+                const list = targets(x.do);
+                if (list.length && !list.some(([k]) => k === x.ref)) x.ref = list[0][0];
+                return (
+                  `<div class="st" data-i="${i}">${i + 1}. <select name="do">${opts(
+                    Object.entries(VERBS).map(([k, w]) => [k, t(w)]),
+                    x.do,
+                  )}</select>` +
+                  (x.do === 'wait' ? '' : `<select name="ref">${opts(list, x.ref)}</select>`) +
+                  (x.do === 'wait' || x.do === 'play'
+                    ? `<input name="sec" type="number" min="0" step="0.1" placeholder="⏱ s" value="${esc(x.sec)}">`
+                    : '') +
+                  `<button type="button" data-m="up">↑</button><button type="button" data-m="del">✕</button></div>`
+                );
+              })
+              .join('') +
+            '<p><button type="button" data-m="add">➕</button></p><button value="ok">✓</button> <button value="no">✕</button></form>';
+          const f = d.firstChild;
+          f.oninput = f.onchange = (e) => {
+            const row = e.target.closest('.st');
+            if (!row) {
+              title = e.target.value;
+              return;
+            }
+            const x = steps[row.dataset.i],
+              k = e.target.name;
+            if (x[k] === e.target.value) return;
+            x[k] = e.target.value;
+            if (k === 'do') {
+              delete x.sec;
+              draw();
+            }
+          };
+          f.onclick = (e) => {
+            const m = e.target.dataset.m;
+            if (!m) return;
+            const i = +e.target.closest('.st')?.dataset.i;
+            if (m === 'add') steps.push({ do: 'hide' });
+            else if (m === 'del') steps.splice(i, 1);
+            else if (i) steps.splice(i - 1, 0, ...steps.splice(i, 1));
+            draw();
+          };
+        };
+        d.returnValue = '';
+        draw();
+        d.onclose = () =>
+          d.returnValue === 'ok' &&
+          commit(() => {
+            Object.assign(n, { title, steps });
+            if (!byId(n.id)) db.nodes.push(n);
+          });
+        if (!d.open) d.showModal();
+      }
+
+      /* ===== 6. zip (stored, optional ZipCrypto) ===== */
+      // Stored (uncompressed) ZIP with optional ZipCrypto.
+      // Note: ZipCrypto is weak encryption; do not rely on it for sensitive data
+      const CRC = Array.from({ length: 256 }, (_, i) => {
+        for (let k = 0; k < 8; k++) i = i & 1 ? 0xedb88320 ^ (i >>> 1) : i >>> 1;
+        return i >>> 0;
+      });
+      const crcStep = (c, b) => (CRC[(c ^ b) & 255] ^ (c >>> 8)) >>> 0;
+      function cipher(pw, decrypt) {
+        let a = 0x12345678,
+          b = 0x23456789,
+          c = 0x34567890;
+        const feed = (x) => {
+          a = crcStep(a, x);
+          b = (Math.imul((b + (a & 255)) >>> 0, 134775813) + 1) >>> 0;
+          c = crcStep(c, b >>> 24);
+        };
+        new TextEncoder().encode(pw).forEach(feed);
+        return (data) =>
+          data.map((x) => {
+            const k = (c | 2) & 0xffff,
+              o = x ^ ((Math.imul(k, k ^ 1) >>> 8) & 255);
+            feed(decrypt ? o : x);
+            return o;
+          });
+      }
+      /* large files are read chunk by chunk, never as one string or buffer */
+      async function chunks(blob, use) {
+        const r = blob.stream().getReader();
+        for (;;) {
+          const { done, value } = await r.read();
+          if (done) return;
+          use(value);
+        }
+      }
+      async function crcOf(blob) {
+        let c = 0xffffffff;
+        await chunks(blob, (v) => {
+          for (let i = 0; i < v.length; i++) c = crcStep(c, v[i]);
+        });
+        return (c ^ 0xffffffff) >>> 0;
+      }
+      async function crypt(blob, fn) {
+        const parts = [];
+        await chunks(blob, (v) => parts.push(new Blob([fn(v)])));
+        return new Blob(parts);
+      }
+      const rec = (len, pairs) => {
+        const u = new Uint8Array(len),
+          v = new DataView(u.buffer);
+        pairs.forEach(([o, x, n]) => (n === 4 ? v.setUint32(o, x, true) : v.setUint16(o, x, true)));
+        return u;
+      };
+      async function zip(entries, pw) {
+        const out = [],
+          dir = [];
+        let off = 0,
+          dirSize = 0;
+        for (const [path, blob] of entries) {
+          const name = new TextEncoder().encode(path),
+            crc = await crcOf(blob);
+          let data = blob;
+          if (pw) {
+            const head = crypto.getRandomValues(new Uint8Array(12));
+            head[11] = crc >>> 24;
+            const enc = cipher(pw),
+              h = enc(head);
+            data = new Blob([h, await crypt(blob, enc)]);
+          }
+          const common = (base) => [
+            [base, 20, 2],
+            [base + 2, pw ? 0x801 : 0x800, 2],
+            [base + 8, 33, 2],
+            [base + 10, crc, 4],
+            [base + 14, data.size, 4],
+            [base + 18, blob.size, 4],
+            [base + 22, name.length, 2],
+          ];
+          out.push(rec(30, [[0, 0x04034b50, 4], ...common(4)]), name, data);
+          dir.push(rec(46, [[0, 0x02014b50, 4], [4, 20, 2], ...common(6), [42, off, 4]]), name);
+          off += 30 + name.length + data.size;
+          dirSize += 46 + name.length;
+          if (off + dirSize > 0xffffffff) throw Error('> 4 GB');
+        }
+        return new Blob(
+          [
+            ...out,
+            ...dir,
+            rec(22, [
+              [0, 0x06054b50, 4],
+              [8, entries.length, 2],
+              [10, entries.length, 2],
+              [12, dirSize, 4],
+              [16, off, 4],
+            ]),
+          ],
+          { type: 'application/zip' },
+        );
+      }
+      // Read the central directory; supports stored and deflate, not ZIP64
+      async function unzip(file) {
+        const view = async (a, b) => new DataView(await file.slice(a, b).arrayBuffer());
+        const tail = await view(Math.max(0, file.size - 65557));
+        let e = tail.byteLength - 22;
+        while (e >= 0 && tail.getUint32(e, true) !== 0x06054b50) e--;
+        if (e < 0) throw Error('zip');
+        const start = tail.getUint32(e + 16, true),
+          dir = await view(start, start + tail.getUint32(e + 12, true)),
+          out = new Map();
+        let pw = null;
+        for (let i = 0, p = 0; i < tail.getUint16(e + 10, true); i++) {
+          const flag = dir.getUint16(p + 8, true),
+            method = dir.getUint16(p + 10, true),
+            crc = dir.getUint32(p + 16, true),
+            len = dir.getUint32(p + 20, true),
+            n = dir.getUint16(p + 28, true),
+            at = dir.getUint32(p + 42, true);
+          const path = new TextDecoder().decode(new Uint8Array(dir.buffer, p + 46, n));
+          p += 46 + n + dir.getUint16(p + 30, true) + dir.getUint16(p + 32, true);
+          if (path.endsWith('/')) continue;
+          const h = await view(at, at + 30),
+            from = at + 30 + h.getUint16(26, true) + h.getUint16(28, true);
+          let blob = file.slice(from, from + len);
+          if (flag & 1) {
+            pw ??= prompt('🔒') || '';
+            blob = (await crypt(blob, cipher(pw, true))).slice(12);
+          }
+          if (method === 8)
+            blob = await new Response(
+              blob.stream().pipeThrough(new DecompressionStream('deflate-raw')),
+            ).blob();
+          else if (method) throw Error('zip');
+          if ((await crcOf(blob)) !== crc) throw Error('🔒 ✕ ' + path);
+          out.set(path, blob);
+        }
+        return out;
+      }
+      const MIME = {
+        mp3: 'audio/mpeg',
+        wav: 'audio/wav',
+        ogg: 'audio/ogg',
+        opus: 'audio/ogg',
+        m4a: 'audio/mp4',
+        mp4: 'video/mp4',
+        webm: 'video/webm',
+        png: 'image/png',
+        jpg: 'image/jpeg',
+        jpeg: 'image/jpeg',
+        gif: 'image/gif',
+        webp: 'image/webp',
+      };
+      const mime = (name) => MIME[name.split('.').pop().toLowerCase()] || 'application/octet-stream';
+      /* converts a file saved by the older base64 format */
+      // Compatibility with old files that embedded base64
+      function upgrade(n) {
+        const d = n.file?.data;
+        if (!d) return;
+        const bin = atob(d.slice(d.indexOf(',') + 1)),
+          bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const type = d.slice(5, d.indexOf(';'));
+        n.file = { name: n.file.name, type, key: uid(), blob: new Blob([bytes], { type }) };
+      }
+      const busy = (on) => {
+        const p = $('#panel');
+        p.hidden = !on;
+        p.textContent = on ? '⏳' : '';
+      };
+      /* chosen canvases; a sub-canvas brings its owner node along as a root */
+      // Export subset: chosen canvases and the links inside them
+      function subset(ids, deep) {
+        const take = new Set(ids.filter(Boolean));
+        db.nodes.forEach((n) => {
+          if (ids.includes(n.p)) take.add(n.id);
+        });
+        if (deep)
+          for (let size = -1; size !== take.size;) {
+            size = take.size;
+            db.nodes.forEach((n) => {
+              if (take.has(n.p)) take.add(n.id);
+            });
+          }
+        return {
+          nodes: db.nodes
+            .filter((n) => take.has(n.id))
+            .map((n) => ({
+              ...n,
+              p: take.has(n.p) ? n.p : '',
+              tags: n.tags?.map((g) => ({ ...g, refs: g.refs.filter((r) => take.has(r)) })),
+            })),
+          links: db.links.filter((l) => take.has(l.a) && take.has(l.b)),
+        };
+      }
+      function exportForm() {
+        const tr = (a, e) => (ui.lang === 'ar' ? a : e);
+        const canvases = [
+          ['', '⌂'],
+          ...db.nodes.filter((n) => db.nodes.some((c) => c.p === n.id)).map((n) => [n.id, n.title || n.type]),
+        ];
+        form(
+          [
+            [
+              'what',
+              t('export'),
+              'all',
+              'select',
+              [
+                ['all', 'JSON + 🎞'],
+                ['json', 'JSON'],
+                ['media', '🎞'],
+              ],
+            ],
+            ['canvas', '⤵', '', 'checks', canvases.map(([id, label]) => [id, label, id === ui.canvas])],
+            [
+              'deep',
+              '⤵⤵',
+              '1',
+              'select',
+              [
+                ['1', tr('مع الكانفيات الفرعية', 'With sub-canvases')],
+                ['', tr('بدون الفرعية', 'Without sub-canvases')],
+              ],
+            ],
+            ['pw', t('pw'), '', 'password'],
+            ['again', t('again'), '', 'password'],
+          ],
+          async (v, el) => {
+            if (v.pw !== v.again) return alert('✕ ' + t('again'));
+            const part = subset(new FormData(el).getAll('canvas'), v.deep),
+              entries = new Map();
+            const json = new Blob(
+              [JSON.stringify({ version: 2, ...part }, (k, x) => (k === 'blob' ? undefined : x))],
+              { type: 'application/json' },
+            );
+            if (v.what === 'json' && !v.pw) return download('amigo.json', json);
+            if (v.what !== 'media') entries.set('amigo.json', json);
+            if (v.what !== 'json')
+              part.nodes.forEach(
+                ({ file: f }) =>
+                  f?.blob && entries.set(`media/${f.key}-${f.name.replace(/[\\/:*?"<>|]/g, '_')}`, f.blob),
+              );
+            if (!entries.size) return alert('∅');
+            busy(true);
+            try {
+              download(v.what === 'all' ? 'amigo.zip' : `amigo-${v.what}.zip`, await zip([...entries], v.pw));
+            } catch (e) {
+              alert('⚠ ' + e.message);
+            }
+            busy(false);
+          },
+        );
+      }
+      async function importFile(file) {
+        busy(true);
+        const entries = /\.json$/i.test(file.name) ? new Map([['amigo.json', file]]) : await unzip(file),
+          found = new Map();
+        entries.forEach((blob, path) => {
+          const m = path.match(/media\/([a-z0-9]+)-([^/]+)$/);
+          if (m) found.set(m[1], [m[2], blob]);
+        });
+        const json = [...entries.keys()].find((p) => p.endsWith('amigo.json'));
+        if (json) {
+          const src = JSON.parse(await entries.get(json).text());
+          const have = new Map(db.nodes.filter((n) => n.file?.blob).map((n) => [n.file.key, n.file.blob]));
+          src.nodes.forEach((n) => {
+            upgrade(n);
+            const f = n.file;
+            if (!f || f.blob) return;
+            const m = found.get(f.key);
+            f.blob = m ? new Blob([m[1]], { type: f.type }) : have.get(f.key);
+          });
+          busy(false);
+          return load(src);
+        }
+        /* media only: fill the nodes that expect these files, make nodes for the rest */
+        busy(false);
+        commit(() =>
+          found.forEach(([name, blob], key) => {
+            const hits = db.nodes.filter((n) => n.file?.key === key),
+              type = hits[0]?.file.type || mime(name),
+              media = new Blob([blob], { type });
+            if (hits.length) hits.forEach((n) => (n.file.blob = media));
+            else
+              db.nodes.push({
+                id: uid(),
+                p: ui.canvas,
+                type: 'text',
+                title: name,
+                body: '',
+                ...newSpot(),
+                file: { name, type, key, blob: media },
+              });
+          }),
+        );
+      }
+      function download(name, blob) {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        a.click();
+      }
+      // Import: replace, or merge with prefixed ids to avoid collisions
+      function load(src) {
+        if (!Array.isArray(src.nodes) || !Array.isArray(src.links)) return alert('✕');
+        prune(src);
+        const replace = () => {
+          stopLesson();
+          fx.clear();
+          cams.clear();
+          commit(() => {
+            db = src;
+            ui.canvas = '';
+          });
+        };
+        const merge = () => {
+          const tag = uid(),
+            id = (x) => (x ? tag + x : ui.canvas),
+            old = here(),
+            roots = src.nodes.filter((n) => !n.p);
+          /* new cards go below the existing ones, never on top of them */
+          let dx = 0,
+            dy = 0;
+          if (old.length && roots.length) {
+            dx = Math.min(...old.map((n) => +n.x)) - Math.min(...roots.map((n) => +n.x));
+            dy =
+              Math.max(...old.map((n) => +n.y + ((!ui.linear && cardOf(n)?.offsetHeight) || 200))) +
+              60 -
+              Math.min(...roots.map((n) => +n.y));
+          }
+          commit(() => {
+            db.nodes.push(
+              ...src.nodes.map((n) => ({
+                ...n,
+                x: +n.x + (n.p ? 0 : dx),
+                y: +n.y + (n.p ? 0 : dy),
+                id: tag + n.id,
+                p: id(n.p),
+                steps: (n.steps || []).map((x) => ({ ...x, ref: x.ref && tag + x.ref })),
+                tags: (n.tags || []).map((g) => ({ ...g, id: tag + g.id, refs: g.refs.map((r) => tag + r) })),
+              })),
+            );
+            db.links.push(...src.links.map((l) => ({ ...l, id: tag + l.id, a: tag + l.a, b: tag + l.b })));
+          });
+          if (!ui.linear) fit();
+        };
+        form(
+          [
+            [
+              'mode',
+              `⇩ ${src.nodes.length} × ${t('node')}`,
+              'merge',
+              'select',
+              [
+                ['merge', t('merge')],
+                ['replace', t('replace')],
+              ],
+            ],
+          ],
+          (v) => (v.mode === 'merge' ? merge() : replace()),
+        );
+      }
+
+      /* ===== 7. actions ===== */
+      // Button actions. Returning true skips the automatic render
+      const actions = {
+        study() {
+          study(false);
+        },
+        review() {
+          study(true);
+        },
+        reveal() {
+          run.shown = true;
+          showCard();
+        },
+        grade(ok) {
+          const key = run.cards[run.i].key;
+          ui.missed = ui.missed.filter((k) => k !== key);
+          if (+ok) run.right++;
+          else ui.missed.push(key);
+          run.i++;
+          run.shown = false;
+          save();
+          showCard();
+        },
+        mark(id, el) {
+          const v = el.closest('.clip').querySelector('video,audio');
+          v.pause();
+          tagForm(byId(id), { id: uid(), at: v.currentTime, label: clock(v.currentTime), refs: [] });
+        },
+        seek(id, el) {
+          const v = el.closest('.clip').querySelector('video,audio');
+          v.currentTime = findTag(id)[1].at;
+          v.play();
+        },
+        zoomIn() {
+          setZoom(ui.zoom * 1.2);
+        },
+        zoomOut() {
+          setZoom(ui.zoom / 1.2);
+        },
+        zoomReset() {
+          setZoom(1);
+        },
+        fit,
+        arrange,
+        linkFilter() {
+          linkFilter();
+        },
+        menu() {
+          $('#bar').classList.toggle('open');
+        },
+        mode() {
+          stopLesson();
+          fx.clear();
+          ui.read = !ui.read;
+          ui.from = ui.tagging = null;
+        },
+        tagText(id) {
+          const n = byId(id),
+            body = lf(n.body);
+          let p = picked?.id === id ? picked : readSelection(id);
+          picked = null;
+          if (!p) {
+            const ask =
+              ui.lang === 'ar'
+                ? 'اكتب العبارة المراد وسمها (أو ظللها أولاً)'
+                : 'Type the phrase to tag (or select it first)';
+            const text = prompt(ask)?.trim();
+            if (!text) return;
+            if (!body.includes(text)) return alert('⚠ ∅ ' + text);
+            p = { text, nth: 0 };
+          }
+          tagForm(n, { id: uid(), text: p.text, nth: p.nth, label: p.text, refs: [] });
+        },
+        tagging(id) {
+          ui.tagging = ui.tagging === id ? null : id;
+        },
+        tag(id) {
+          if (fx.get(id) !== 'cover') return viewTag(...findTag(id));
+          fx.set(id, 'show');
+          applyFx();
+          return true;
+        },
+        addLesson() {
+          lessonForm({
+            id: uid(),
+            p: ui.canvas,
+            type: 'lesson',
+            title: t('lesson') + ' ' + (db.nodes.filter((n) => n.type === 'lesson').length + 1),
+            body: '',
+            steps: [],
+            ...newSpot(),
+          });
+        },
+        runLesson(id) {
+          runLesson(id);
+        },
+        resetLesson() {
+          stopLesson();
+          fx.clear();
+          applyFx();
+        },
+        /* view-only toggle, updated in place so it also works inside the dialog */
+        showTags(id, el) {
+          const open = !el.classList.contains('on');
+          ui.shownTags[open ? 'add' : 'delete'](id);
+          el.closest('.fig').classList.toggle('open', open);
+          el.classList.toggle('on', open);
+          el.textContent = '👁 ' + t(open ? 'hideTags' : 'showTags');
+          if (!ui.linear) drawAll();
+        },
+        editTag(id) {
+          tagForm(...findTag(id));
+        },
+        delTag(id) {
+          if (confirm(t('sure')))
+            commit(() => {
+              const [n] = findTag(id);
+              n.tags = n.tags.filter((g) => g.id !== id);
+            });
+        },
+        view() {
+          ui.linear = !ui.linear;
+        },
+        quiz() {
+          ui.test = !ui.test;
+        },
+        up() {
+          ui.canvas = byId(ui.canvas).p;
+        },
+        open(id) {
+          ui.canvas = id;
+          ui.linear = false;
+        },
+        go(id) {
+          ui.canvas = byId(id).p;
+          render();
+          const e = $(`#main [data-node="${CSS.escape(id)}"]`);
+          if (ui.linear) return e.scrollIntoView({ block: 'center' });
+          ui.zoom = Math.max(ui.zoom, 0.6);
+          centerOn(e.offsetLeft + e.offsetWidth / 2, e.offsetTop + e.offsetHeight / 2);
+        },
+        eye(id) {
+          ui.hidden.has(id) ? ui.hidden.delete(id) : ui.hidden.add(id);
+        },
+        addNode() {
+          nodeForm({ id: uid(), p: ui.canvas, type: 'text', title: '', body: '', ...newSpot() });
+        },
+        addBlock(kind) {
+          blockForm({ id: uid(), p: ui.canvas, type: 'code', kind, title: '', body: '', ...newSpot() });
+        },
+        program() {
+          const node = {
+            id: uid(),
+            p: ui.canvas,
+            type: 'prog',
+            title: 'program ' + (db.nodes.filter(isProg).length + 1),
+            body: '',
+            ...newSpot(),
+          };
+          commit(() => {
+            db.nodes.push(node);
+            ui.canvas = node.id;
+            ui.linear = false;
+          });
+        },
+        fold(id) {
+          ui.open[ui.open.has(id) ? 'delete' : 'add'](id);
+        },
+        saveCode() {
+          download(byId(ui.canvas).title + '.py', new Blob([generate(ui.canvas)], { type: 'text/x-python' }));
+        },
+        editNode(id) {
+          const n = byId(id);
+          if (n.type === 'lesson') lessonForm(n);
+          else if (isProg(n))
+            form([['title', t('title'), n.title]], (v) => commit(() => Object.assign(n, v)));
+          else (isBlock(n) ? blockForm : nodeForm)(n);
+        },
+        delNode(id) {
+          if (confirm(t('sure'))) commit(() => removeNode(id));
+        },
+        linkFrom(id) {
+          if (!byId(ui.from)) {
+            ui.from = id;
+            return;
+          }
+          const a = ui.from;
+          ui.from = null;
+          render();
+          if (a === id) return;
+          if (isBlock(byId(a)) && isBlock(byId(id))) linkBlocks(byId(a), byId(id));
+          else linkForm({ id: uid(), a, b: id, dir: '>', label: '', cond: '' });
+        },
+        editLink(id) {
+          if (ui.read) return;
+          const l = db.links.find((x) => x.id === id),
+            [a, b] = ends(l).map(byId);
+          if (l.dir !== '=' && isBlock(a) && isBlock(b)) linkBlocks(a, b, l);
+          else linkForm(l);
+        },
+        delLink(id) {
+          commit(() => (db.links = db.links.filter((l) => l.id !== id)));
+        },
+        copy(id) {
+          const n = byId(id),
+            s = n.title + '\n' + (n.type === 'calc' ? result(n) : n.body);
+          navigator.clipboard ? navigator.clipboard.writeText(s) : prompt('📋', s);
+        },
+        undo() {
+          if (!ui.read && undoStack.length) {
+            db = unpack(undoStack.pop());
+            if (!byId(ui.canvas)) ui.canvas = '';
+            save();
+          }
+        },
+        exportZip() {
+          exportForm();
+        },
+        importZip() {
+          const i = document.createElement('input');
+          i.type = 'file';
+          i.accept = '.zip,.json';
+          i.onchange = () =>
+            importFile(i.files[0]).catch((e) => {
+              busy(false);
+              alert(e.message);
+            });
+          i.click();
+        },
+        anki() {
+          const clean = (s) => String(s).replace(/[\t\r\n]+/g, ' ');
+          const cards = [
+            ...db.nodes.filter((n) => n.type !== 'lesson').map((n) => [n.title, n.body]),
+            ...db.links.map((l) => [
+              `${byId(l.a).title} ${arrow(l.dir)} ${l.label} ${l.cond ? `[${l.cond}]` : ''} ؟`,
+              byId(l.b).title,
+            ]),
+            ...allTags().map(([n, g]) => [
+              `${n.title} [${g.label}] ؟`,
+              g.refs
+                .map(byId)
+                .filter(Boolean)
+                .map((r) => r.title + ': ' + r.body)
+                .join(' | '),
+            ]),
+          ];
+          download(
+            'amigo-anki.txt',
+            new Blob([cards.map((c) => c.map(clean).join('\t')).join('\n')], { type: 'text/plain' }),
+          );
+        },
+        check() {
+          const iso = db.nodes
+            .filter(
+              (n) =>
+                n.type !== 'lesson' &&
+                !db.links.some((l) => l.a === n.id || l.b === n.id) &&
+                !allTags().some(([o, g]) => g.refs.includes(n.id) || (o === n && g.refs.length)),
+            )
+            .map((n) => n.title);
+          const bad = db.nodes
+            .filter((n) => n.type === 'calc')
+            .map(result)
+            .filter((r) => r.startsWith('⚠'));
+          alert(
+            `${t('iso')}: ${iso.length}\n${iso.join('\n')}\n${bad.join('\n')}\n${allTags()
+              .filter(([, g]) => !g.refs.length)
+              .map(([n, g]) => '🏷 ∅ ' + g.label + ' ↩ ' + n.title)
+              .join('\n')}`,
+          );
+        },
+        reset() {
+          if (!ui.read && confirm(t('reset') + ' — ' + t('sure'))) {
+            db = empty();
+            undoStack = [];
+            ui.missed = [];
+            ui.words = [];
+            ui.lkind = 'all';
+            files.length = 0;
+            ui.canvas = '';
+            save();
+          }
+        },
+        theme() {
+          form(
+            [
+              ['bg', '▧', ui.theme.bg, 'color'],
+              ['ac', '◉', ui.theme.ac, 'color'],
+            ],
+            (v) => {
+              ui.theme = v;
+              save();
+              render();
+            },
+          );
+        },
+        win() {
+          open(location.href.split('#')[0] + '#' + uid());
+        },
+      };
+
+      /* ===== 8. events ===== */
+      // Actions that close the dialog when clicked inside it
+      const CLOSES_DIALOG = new Set(['go', 'delTag', 'runLesson', 'tagging', 'fold']);
+      // View actions needing no save/render; add new self-updating ones here
+      const VIEW_ONLY = new Set([
+        'tagText',
+        'addNode',
+        'editNode',
+        'editLink',
+        'go',
+        'theme',
+        'copy',
+        'showTags',
+        'zoomIn',
+        'zoomOut',
+        'zoomReset',
+        'fit',
+        'arrange',
+        'seek',
+        'mark',
+        'runLesson',
+        'resetLesson',
+      ]);
+      document.addEventListener('click', (e) => {
+        const hid = ui.test && !e.target.closest('.study') && e.target.closest('.q:not(.shown)');
+        if (hid) {
+          e.preventDefault();
+          hid.classList.add('shown');
+          return;
+        }
+        const el = e.target.closest('[data-act]');
+        if (!el) return;
+        const act = el.dataset.act;
+        if (el.closest('#dlg') && CLOSES_DIALOG.has(act)) $('#dlg').close();
+        const before = renders,
+          keep = actions[act](el.dataset.id, el) === true;
+        if (!keep && renders === before && !VIEW_ONLY.has(act) && !$('#dlg').open) {
+          save();
+          render();
+        }
+      });
+      document.addEventListener('change', (e) => {
+        if (e.target.id === 'lang') {
+          ui.lang = e.target.value;
+          save();
+          render();
+        }
+        if (e.target.id === 'q' && e.target.value) {
+          const q = norm(e.target.value),
+            n = db.nodes.find((n) =>
+              norm([n.title, n.body, ...(n.tags || []).map((g) => g.label)].join(' ')).includes(q),
+            );
+          if (n) actions.go(n.id);
+        }
+      });
+      document.addEventListener('pointerdown', (e) => {
+        const h = e.target.closest('#board h3');
+        if (!h || ui.read || ui.test) return;
+        const el = h.parentElement,
+          n = byId(el.dataset.node);
+        let x = n.x,
+          y = n.y;
+        const left = el.offsetLeft,
+          top = el.offsetTop,
+          board = el.parentElement;
+        h.setPointerCapture(e.pointerId);
+        h.onpointermove = (m) => {
+          x = Math.round(+n.x + (m.clientX - e.clientX) / ui.zoom);
+          y = Math.round(+n.y + (m.clientY - e.clientY) / ui.zoom);
+          el.style.left = left + x - n.x + 'px';
+          el.style.top = top + y - n.y + 'px';
+          drawLinks(board);
+        };
+        h.onpointercancel = () => {
+          h.onpointermove = h.onpointerup = null;
+          render();
+        };
+        h.onpointerup = () => {
+          h.onpointermove = h.onpointerup = null;
+          if (x !== n.x || y !== n.y)
+            commit(() => {
+              n.x = x;
+              n.y = y;
+            });
+        };
+      });
+      /* drawing a tag: drag for a region, tap for a point (coordinates in %) */
+      document.addEventListener('pointerdown', (e) => {
+        const pic = e.target.closest('.pic.draw');
+        if (!pic || ui.read) return;
+        e.preventDefault();
+        const r = pic.getBoundingClientRect(),
+          pct = (v) => Math.min(100, Math.max(0, v * 100));
+        const at = (m) => [pct((m.clientX - r.left) / r.width), pct((m.clientY - r.top) / r.height)];
+        const [x0, y0] = at(e),
+          ghost = pic.appendChild(document.createElement('div'));
+        ghost.className = 'tag';
+        let box = { x: x0, y: y0, w: 0, h: 0 };
+        const stop = () => {
+          pic.onpointermove = pic.onpointerup = pic.onpointercancel = null;
+          ghost.remove();
+        };
+        pic.setPointerCapture(e.pointerId);
+        pic.onpointermove = (m) => {
+          const [x, y] = at(m);
+          box = { x: Math.min(x, x0), y: Math.min(y, y0), w: Math.abs(x - x0), h: Math.abs(y - y0) };
+          ghost.style.cssText = `left:${box.x}%;top:${box.y}%;width:${box.w}%;height:${box.h}%`;
+        };
+        pic.onpointercancel = stop;
+        pic.onpointerup = () => {
+          stop();
+          if (box.w < 3 || box.h < 3) box = { x: x0, y: y0, w: 0, h: 0 };
+          const n = byId(pic.dataset.pic);
+          tagForm(n, { id: uid(), ...box, label: String((n.tags || []).length + 1), refs: [] });
+        };
+      });
+      /* link lines follow cards once images and videos have their size */
+      ['load', 'loadedmetadata'].forEach((type) =>
+        document.addEventListener(
+          type,
+          () => {
+            if (!ui.linear && $('#board')) drawAll();
+          },
+          true,
+        ),
+      );
+      /* gestures: drag to pan, pinch or ctrl+wheel to zoom, wheel to pan, tap the minimap to jump */
+      // Canvas gestures: drag, pinch, wheel
+      const main = $('#main'),
+        local = (x, y) => {
+          const r = main.getBoundingClientRect();
+          return [x - r.left, y - r.top];
+        };
+      const pts = new Map();
+      let dragged = false;
+      main.addEventListener('pointerdown', (e) => {
+        dragged = false;
+        if (ui.linear) return;
+        const mouse = e.pointerType === 'mouse';
+        if (
+          mouse
+            ? !(e.target === main || e.target.matches('#board,#board>svg'))
+            : e.target.closest('button,input,select,audio,video,a,.pic.draw') ||
+              (!ui.read && !ui.test && e.target.closest('h3'))
+        )
+          return;
+        if (mouse) e.preventDefault();
+        pts.set(e.pointerId, [e.clientX, e.clientY]);
+      });
+      addEventListener('pointermove', (e) => {
+        const p = pts.get(e.pointerId);
+        if (!p) return;
+        const q = [e.clientX, e.clientY],
+          c = cam();
+        if (pts.size === 1) {
+          if (!dragged && Math.hypot(q[0] - p[0], q[1] - p[1]) < 5) return;
+          c.x += q[0] - p[0];
+          c.y += q[1] - p[1];
+          applyZoom();
+        } else {
+          const o = [...pts].find(([id]) => id !== e.pointerId)[1],
+            gap = (a) => Math.hypot(a[0] - o[0], a[1] - o[1]);
+          c.x += (q[0] - p[0]) / 2;
+          c.y += (q[1] - p[1]) / 2;
+          setZoom((ui.zoom * gap(q)) / (gap(p) || 1), ...local((q[0] + o[0]) / 2, (q[1] + o[1]) / 2));
+        }
+        dragged = true;
+        pts.set(e.pointerId, q);
+      });
+      ['pointerup', 'pointercancel'].forEach((type) =>
+        addEventListener(type, (e) => pts.delete(e.pointerId), true),
+      );
+      /* a drag must not end as a click */
+      main.addEventListener(
+        'click',
+        (e) => {
+          if (dragged) {
+            e.stopPropagation();
+            e.preventDefault();
+            dragged = false;
+          }
+        },
+        true,
+      );
+      main.addEventListener(
+        'wheel',
+        (e) => {
+          if (ui.linear) return;
+          e.preventDefault();
+          if (e.ctrlKey || e.metaKey)
+            return setZoom(
+              ui.zoom * Math.exp(-e.deltaY * (e.deltaMode ? 0.06 : 0.002)),
+              ...local(e.clientX, e.clientY),
+            );
+          const c = cam(),
+            u = e.deltaMode ? 30 : 1,
+            side = e.shiftKey && !e.deltaX;
+          c.x -= (side ? e.deltaY : e.deltaX) * u;
+          c.y -= (side ? 0 : e.deltaY) * u;
+          applyZoom();
+        },
+        { passive: false },
+      );
+      main.addEventListener('scroll', () => {
+        if (!ui.linear) main.scrollTo(0, 0);
+      });
+      $('#map').addEventListener('pointerdown', (e) => {
+        const p = new DOMPoint(e.clientX, e.clientY).matrixTransform($('#map svg').getScreenCTM().inverse());
+        centerOn(p.x, p.y);
+      });
+      addEventListener('resize', () => {
+        if (!ui.linear && $('#board')) applyZoom();
+      });
+      /* closing the dialog silences any player left inside it */
+      $('#dlg').addEventListener('close', (e) =>
+        e.target.querySelectorAll('video,audio').forEach((v) => v.pause()),
+      );
+      /* ===== 9. workspace tabs ===== */
+      // The top page is only a shell: a tab bar plus one iframe per workspace. Each iframe runs this same
+      // file with "?pane" and its own #hash, so every workspace keeps its own data, undo and camera.
+      // Closing a tab never deletes data; it can be reopened. Hidden panes use visibility to keep layout.
+      const APP_NAME = 'log-ball/student-amigo-editor',
+        BRAND = `<b class="brand">${APP_NAME}</b>`;
+      const PANE = location.search === '?pane',
+        TABBED = /^(https?|file):$/.test(location.protocol);
+      function shell() {
+        const STORE = 'amigo-tabs',
+          frames = new Map();
+        let st = null;
+        try {
+          st = JSON.parse(localStorage.getItem(STORE));
+        } catch {}
+        st ??= { tabs: [{ h: '', name: '1' }], closed: [], active: '', n: 1 };
+        const add = (h) => {
+          st.tabs.push({ h, name: String(++st.n) });
+          st.active = h;
+        };
+        const asked = location.hash;
+        if (asked) {
+          const i = st.closed.findIndex((x) => x.h === asked);
+          if (i >= 0) st.tabs.push(...st.closed.splice(i, 1));
+          else if (!st.tabs.some((x) => x.h === asked)) add(asked);
+          st.active = asked;
+        }
+        document.body.innerHTML = '<nav id="tabs"></nav><div id="panes"></div>';
+        const tabBtn = (attr, label, cls = '') =>
+          `<button type="button" ${attr} class="${cls}">${label}</button>`;
+        const draw = () => {
+          let f = frames.get(st.active);
+          if (!f) {
+            f = document.createElement('iframe');
+            f.allow = 'clipboard-write; autoplay';
+            f.src = location.href.split(/[?#]/)[0] + '?pane' + st.active;
+            frames.set(st.active, f);
+            $('#panes').append(f);
+          }
+          frames.forEach((x) => x.classList.toggle('on', x === f));
+          $('#tabs').innerHTML =
+            st.tabs
+              .map((x, i) =>
+                x.h !== st.active
+                  ? tabBtn(`data-tab="${i}"`, esc(x.name))
+                  : tabBtn(`data-tab="${i}"`, esc(x.name), 'on') +
+                    tabBtn(`data-rename="${i}"`, '✎') +
+                    (st.tabs.length > 1 ? tabBtn(`data-close="${i}"`, '✕') : ''),
+              )
+              .join('') +
+            tabBtn('data-new', '＋') +
+            BRAND +
+            (st.closed.length ? tabBtn('data-reopen', '↺ ' + st.closed.length) : '');
+          try {
+            localStorage.setItem(STORE, JSON.stringify(st));
+          } catch {}
+          window.history.replaceState(null, '', location.href.split('#')[0] + st.active);
+        };
+        $('#tabs').onclick = (e) => {
+          const d = e.target.dataset;
+          if (d.tab) st.active = st.tabs[d.tab].h;
+          else if (d.rename) {
+            const x = st.tabs[d.rename];
+            x.name = prompt('✎', x.name)?.trim() || x.name;
+          } else if (d.close) {
+            const [x] = st.tabs.splice(d.close, 1);
+            st.closed.push(x);
+            frames.get(x.h).remove();
+            frames.delete(x.h);
+            st.active = st.tabs[Math.max(0, d.close - 1)].h;
+          } else if ('new' in d) add('#' + uid());
+          else if ('reopen' in d) {
+            const x = st.closed.pop();
+            st.tabs.push(x);
+            st.active = x.h;
+          } else return;
+          draw();
+        };
+        draw();
+      }
+      if (TABBED && !PANE) shell();
+      else {
+        // without the tab shell (e.g. a sandboxed preview) the name still has to show
+        if (!PANE) document.body.insertAdjacentHTML('afterbegin', BRAND);
+        boot();
+      }
+    </script>
+  </body>
+</html>
